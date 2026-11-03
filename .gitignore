@@ -1,0 +1,26 @@
+# Bí mật
+.env
+.env.*
+!.env.example
+
+# Dữ liệu thật và bản cũ: không bao giờ commit
+/references/
+/data/raw/
+/data/build/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+/dist/
+
+# Web
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Máy cá nhân
+.claude/settings.local.json
+.DS_Store
