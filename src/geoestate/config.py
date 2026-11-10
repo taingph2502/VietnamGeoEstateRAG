@@ -4,6 +4,7 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
+from psycopg.conninfo import make_conninfo
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -26,9 +27,23 @@ class Settings(BaseSettings):
     embedding_host: str = "127.0.0.1"
     embedding_port: int = 51434
     embedding_model: str = "qwen3-embedding:0.6b"
+    embedding_threads: int = 4
+    embedding_gpu: bool = False
 
     data_dir: Path = Path("data")
     data_date: date = date(2026, 10, 4)
+
+    @property
+    def postgres_dsn(self) -> str:
+        """Chuỗi kết nối có mật khẩu: không ghi vào log."""
+        return make_conninfo(
+            host=self.postgres_host,
+            port=self.postgres_port,
+            dbname=self.postgres_db,
+            user=self.postgres_user,
+            password=self.postgres_password.get_secret_value(),
+            connect_timeout=5,
+        )
 
     @property
     def neo4j_uri(self) -> str:

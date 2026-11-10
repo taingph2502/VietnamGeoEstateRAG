@@ -8,6 +8,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 
 # Năm dấu thanh. Dấu mũ, móc và trăng thuộc về chữ cái (â, ơ, ă) nên không nằm ở đây.
 _TONES = frozenset("\u0300\u0301\u0303\u0309\u0323")
@@ -32,6 +33,12 @@ def _accent_key(word: str) -> str:
     return letters + "".join(c for c in decomposed if c in _TONES)
 
 
+@lru_cache(maxsize=65_536)
+def _word_forms(word: str) -> tuple[str, str]:
+    """Hai dạng của một từ. Từ lặp lại rất nhiều nên cache giúp đọc tin nhanh hơn hẳn."""
+    return _accent_key(word), fold(word)
+
+
 @dataclass(frozen=True)
 class Word:
     """Một từ trong văn bản. `start`, `end` là vị trí trên văn bản ở dạng NFC."""
@@ -54,10 +61,7 @@ class Word:
 
 def split_words(text: str) -> tuple[Word, ...]:
     text = unicodedata.normalize("NFC", text)
-    return tuple(
-        Word(_accent_key(m.group()), fold(m.group()), m.start(), m.end())
-        for m in _WORD.finditer(text)
-    )
+    return tuple(Word(*_word_forms(m.group()), m.start(), m.end()) for m in _WORD.finditer(text))
 
 
 def words_match(typed: Sequence[Word], name: Sequence[Word]) -> bool:

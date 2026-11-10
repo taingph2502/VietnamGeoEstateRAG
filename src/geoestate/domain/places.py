@@ -21,8 +21,8 @@ class Place:
 
     Attributes:
         id: Mã hành chính với phường hiện nay; tên chính thức với đơn vị cũ.
-        ward_ids: Các phường hiện nay nằm trên (một phần) địa bàn này. Trống với quận/huyện đã
-            nhập vào đơn vị khác trước 2025 (Quận 2, Quận 9...), vì nguồn không ghi chi tiết.
+        ward_ids: Các phường hiện nay nằm trên (một phần) địa bàn này. Trống với Huyện Long Điền
+            và Huyện Đất Đỏ, vì nguồn chỉ ghi Huyện Long Đất.
         parent: Đơn vị cũ chứa nơi này: quận/huyện của phường cũ, hoặc "Thành phố Thủ Đức" của
             "Quận 2".
     """
@@ -33,6 +33,30 @@ class Place:
     ward_ids: tuple[str, ...]
     parent: str | None = None
 
+    @property
+    def level(self) -> str | None:
+        """Cấp hành chính đã bỏ dấu: "phuong", "quan", "thanh pho"..."""
+        return _split_level(self.name)[0]
+
+
+# Nguồn chỉ ghi "Thành phố Thủ Đức" cho ba quận nhập lại năm 2021, trong khi người dùng và tin đăng
+# vẫn gọi tên quận. Ánh xạ này khớp với địa chỉ của mọi tin ghi Quận 2 hoặc Quận 9.
+_THU_DUC_DISTRICTS = {
+    "Quận 2": ("Phường An Khánh", "Phường Bình Trưng", "Phường Cát Lái"),
+    "Quận 9": (
+        "Phường Long Bình",
+        "Phường Long Phước",
+        "Phường Long Trường",
+        "Phường Phước Long",
+        "Phường Tăng Nhơn Phú",
+    ),
+    "Quận Thủ Đức": (
+        "Phường Hiệp Bình",
+        "Phường Linh Xuân",
+        "Phường Tam Bình",
+        "Phường Thủ Đức",
+    ),
+}
 
 _WARD_KINDS = frozenset({PlaceKind.WARD, PlaceKind.FORMER_WARD})
 _AREA_KINDS = frozenset({PlaceKind.FORMER_AREA})
@@ -94,7 +118,12 @@ class PlaceDirectory:
                 PlaceKind.FORMER_AREA,
                 area["name"],
                 area["name"],
-                tuple(w["code"] for w in data["wards"] if area["name"] in w["former_districts"]),
+                tuple(
+                    ward["code"]
+                    for ward in data["wards"]
+                    if area["name"] in ward["former_districts"]
+                    or ward["name"] in _THU_DUC_DISTRICTS.get(area["name"], ())
+                ),
                 area["same_as"],
             )
             for area in data["former_districts"]

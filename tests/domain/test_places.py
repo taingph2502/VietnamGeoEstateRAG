@@ -61,10 +61,11 @@ def test_former_ward_points_to_its_new_ward(directory):
     assert thao_dien.ward_ids == (an_khanh.id,)
 
 
-def test_district_merged_before_2025_keeps_its_parent(directory):
-    (district,) = directory.lookup("Quận 2")
-    assert district.parent == "Thành phố Thủ Đức"
-    assert district.ward_ids == ()
+def test_districts_merged_into_thu_duc_split_its_wards(directory):
+    (city,) = directory.lookup("Thành phố Thủ Đức")
+    parts = [directory.lookup(name)[0] for name in ("Quận 2", "Quận 9", "Quận Thủ Đức")]
+    assert {part.parent for part in parts} == {city.name}
+    assert sorted(i for part in parts for i in part.ward_ids) == sorted(city.ward_ids)
 
 
 def test_former_district_lists_its_wards(directory):

@@ -1,0 +1,80 @@
+osm_id,name,category,latitude,longitude,address
+node/10795297017,Trường Đại học Fulbright Việt Nam,school,10.7268338,106.7205839,"105, Đường Tôn Dật Tiên, Thành phố Hồ Chí Minh"
+node/10866889817,Fulbright University Vietnam,school,10.7270847,106.7202112,"105, Ton Dat Tien, Ho Chi Minh City"
+node/11586280298,Công viên Văn Thánh,metro,10.7960548,106.7155056,
+node/11586280299,Tân Cảng,metro,10.7985879,106.7232392,
+node/11586280300,Thảo Điền,metro,10.8004871,106.7336512,
+node/11586280301,An Phú,metro,10.8021337,106.7422498,
+node/11586280302,Rạch Chiếc,metro,10.8085535,106.755277,
+node/11586280303,Phước Long,metro,10.821435,106.758185,
+node/11586280304,Bình Thái,metro,10.832652,106.7638944,
+node/11586280305,Khu Công Nghệ Cao,metro,10.8589894,106.7888364,
+node/11586280327,Thủ Đức,metro,10.8464061,106.7716521,
+node/11793308590,Chợ Hàng Xanh,bus_stop,10.8029749,106.7104745,
+node/11811394780,Tân Trào,bus_stop,10.7285377,106.7220876,
+node/12315789355,Wedo Skin Clinic,hospital,10.7982784,106.7384179,"17, Thái Thuận, Phường An Phú"
+node/12437183266,Đường Chu Mạnh Trinh,bus_stop,10.8471152,106.7707064,
+node/12437183274,Đường Nguyễn Công Trứ,bus_stop,10.8478952,106.7712816,
+node/13433629336,Đường Xuân Thuỷ,bus_stop,10.8034834,106.7375412,
+node/13433629337,Đường Xuân Thuỷ,bus_stop,10.802835,106.7379999,
+node/1987339356,AEON Nguyễn Văn Linh,supermarket,10.7284509,106.7183878,"Tầng B1, Crescent Mall - 101, Tôn Dật Tiên, Thành phố Hồ Chí Minh"
+node/2624268215,Station Mall,mall,10.8011701,106.7331602,
+node/2672659276,Santa Clinic,hospital,10.793578,106.717871,
+node/3631210571,Co.op Mart,supermarket,10.8119362,106.7119424,"224/5 Bis, Quốc lộ 13, Phường 26"
+node/4236992790,Vincom Lê Văn Việt,supermarket,10.845618,106.779132,
+node/6512360893,Chợ Đo Đạc,market,10.7943977,106.7346479,"Đường Số 7, Ho Chi Minh"
+node/6965164241,Siêu Thị Vive Gourmet Food & Wine,supermarket,10.7938895,106.7124906,"59, Ngô Tất Tố, Ho Chi Minh City"
+node/8995301271,Chợ Hàng Xanh,bus_stop,10.8027818,106.7105476,
+node/9473323500,Đại Minh,bus_stop,10.7301557,106.7221202,
+node/9586916912,Giga Mall Phạm Văn Đồng,mall,10.8276722,106.721539,
+node/9587204857,Trường Cao đẳng Bán Công Công nghệ và Quản trị doanh nghiệp,college_university,10.7238766,106.7218766,
+node/9587253814,Siêu thị Finelife Riviera Point,supermarket,10.7324976,106.7288103,
+node/9593358298,Chợ Đêm Man Thiện,mall,10.8500849,106.7963248,
+way/1023330892,Trường Đại học Văn hóa Thành phố Hồ Chí Minh,college_university,10.8054057,106.7308464,"51, Đường Quốc Hương"
+way/1087729699,Bệnh viện Đa khoa Bình Thạnh,hospital,10.7980558,106.6967399,"132, Đường Lê Văn Duyệt"
+way/1115082340,Phòng Khám Nội Tổng Quát Bs Nguyễn Ngọc Quang,hospital,10.8492686,106.7670911,"60, Dân Chủ"
+way/1162981728,Ga Bến Thành,metro,10.7709314,106.6978217,
+way/1162989826,Ga Nhà Hát Thành Phố,metro,10.775303,106.7020679,
+way/1163010587,Ga Ba Son,metro,10.7817906,106.7083401,
+way/1302162923,Bệnh viện Quân Dân y Miền Đông,hospital,10.8448592,106.7777477,"50, Đường Lê Văn Việt"
+way/1372599109,Coopmart,supermarket,10.8480811,106.7741056,"191, Đường Quang Trung, Thành phố Thủ Đức"
+way/1374679600,Annam Gourmet,supermarket,10.8050313,106.7362473,"41A, Thảo Điền"
+way/1411361898,Chợ Phú Thuận,market,10.7279255,106.7360307,
+way/158708608,Bệnh viện Pháp Việt,hospital,10.7323638,106.7179388,"6, Nguyễn Lương Bằng, Thành phố Hồ Chí Minh"
+way/158971987,Bệnh viện Tim Tâm Đức,hospital,10.7334899,106.7177983,
+way/165271919,Công viên Hồ Bán Nguyệt,park,10.7263635,106.7169474,
+way/188114097,Crescent Mall,mall,10.7289866,106.7186882,"101, Đường Tôn Dật Tiên, Ho Chi Minh City"
+way/188114147,Chợ Tân Mỹ,market,10.7364452,106.7187278,
+way/192512382,Trường Đại học Công nghệ Thành phố Hồ Chí Minh,college_university,10.8021655,106.714718,"475, Điện Biên Phủ"
+way/192512391,Trường Tiểu Học Hồng Hà,school,10.7984628,106.7105255,
+way/218273808,Trường Đại học Công nghệ Kỹ thuật Thành phố Hồ Chí Minh,college_university,10.8520722,106.7717145,"1, Võ Văn Ngân"
+way/224493925,,park,10.8497546,106.7727393,
+way/226185751,Trường Đại học Giao thông Vận tải Thành phố Hồ Chí Minh,college_university,10.8048991,106.716779,"2, Võ Oanh, Ho Chi Minh City"
+way/239936915,Trường Trung học phổ thông Nguyễn Hữu Huân,school,10.8485654,106.7678768,"11, Đoàn Kết"
+way/240143834,Trường Trung học cơ sở Bình Thọ,school,10.8459216,106.7689112,"39, Thống Nhất"
+way/256678152,An Phu Supermarket,supermarket,10.805321,106.736578,
+way/263311733,Chợ Thị Nghè,market,10.7920243,106.7075527,
+way/289042104,,park,10.8053134,106.7053242,
+way/289924755,,park,10.7300805,106.7214355,
+way/290172116,Trường Cao đẳng Bán công Công nghệ và Quản trị doanh nghiệp (CTIM),college_university,10.7231859,106.7221401,"15, Trần Văn Trà"
+way/303966869,Công viên sau trường Nguyễn Hữu Huân,park,10.8472656,106.7681705,
+way/306440163,Saigon International University,college_university,10.8449562,106.7727016,
+way/317498945,Chợ Từ Đức,market,10.8489437,106.7656481,
+way/318679201,Phân hiệu Trường Đại học Ngoại thương tại Thành phố Hồ Chí Minh,college_university,10.8067954,106.713052,"25, Đường D5"
+way/322170776,Công viên Thảo Điền,park,10.8076796,106.7402951,
+way/32735045,Khu du lịch Văn Thánh,park,10.7975865,106.7154519,
+way/330638232,Australian International School Sports Center,school,10.8050057,106.7368742,
+way/358154692,Chung cư City Garden,park,10.793756,106.7121162,"59, Ngô Tất Tố, Ho Chi Minh City"
+way/362000989,SC VivoCity,mall,10.7299311,106.7033873,
+way/367930334,Vincom Plaza Thủ Đức,mall,10.8499711,106.7651648,"216, Võ Văn Ngân"
+way/404418721,Trường Trung học cơ sở Điện Biên,school,10.7995275,106.7092013,"195/29, Xô Viết Nghệ Tĩnh, Phường 17"
+way/430290607,Vincom Megamall Thảo Điền,mall,10.8023666,106.740878,"159-161, Đường Võ Nguyên Giáp, Thành phố Thủ Đức"
+way/469666730,,park,10.8087458,106.7385221,
+way/503216454,Chợ Linh Trung,market,10.8599715,106.7731619,
+way/506167683,Family Practice,hospital,10.807607,106.733795,
+way/529015846,Chợ Thảo Điền,market,10.8024021,106.7282374,
+way/556396336,Công Viên Trung Tâm Cresent,park,10.7287198,106.71771,
+way/597466819,Chợ Văn Thánh,market,10.8018459,106.7208087,"Hẻm 152 Nguyễn Văn Thương, Ho Chi Minh City"
+way/724654960,Công viên dạ cầu Sài Gòn,park,10.7999321,106.731014,
+way/780121232,Công viên Thống Nhất,park,10.8450534,106.7691157,
+way/900287991,Montessori International School,school,10.8043092,106.7353132,

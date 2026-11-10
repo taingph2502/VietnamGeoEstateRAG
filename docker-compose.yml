@@ -45,7 +45,7 @@ services:
       - "127.0.0.1:${EMBEDDING_PORT:-51434}:11434"
     volumes:
       - ollama_data:/root/.ollama
-    cpus: 4
+    cpus: ${EMBEDDING_THREADS:-4}
     mem_limit: 4g
     healthcheck:
       test: ["CMD", "ollama", "list"]
