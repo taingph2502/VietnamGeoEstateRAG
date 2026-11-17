@@ -34,6 +34,16 @@ class Embedder:
         except httpx.HTTPError as error:
             raise EmbeddingError(f"Không tải được model {self.model}: {error}") from error
 
+    def version(self) -> str:
+        """Mã băm của model đang có trong Ollama, để báo cáo ghi đúng thứ đã đo."""
+        try:
+            response = self._client.get("/api/tags")
+            response.raise_for_status()
+            models = {m["name"]: m["digest"] for m in response.json()["models"]}
+            return models[self.model][:12]
+        except (httpx.HTTPError, KeyError, ValueError) as error:
+            raise EmbeddingError(f"Không đọc được phiên bản {self.model}: {error}") from error
+
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         """Vector độ dài 1 cho từng văn bản, cùng thứ tự."""
         try:

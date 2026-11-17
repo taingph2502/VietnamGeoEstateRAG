@@ -1,52 +1,12 @@
-"""Cần PostgreSQL đang chạy (xem `.env`). Dùng database riêng `geoestate_test`."""
+"""Cần PostgreSQL đang chạy, xem fixture `connection`."""
 
-import os
 from dataclasses import replace
-from datetime import date
 
 import psycopg
 import pytest
-from pydantic import ValidationError
 
-from geoestate.config import Settings
-from geoestate.pipeline.embed import embed_texts, search_text
-from geoestate.pipeline.load import Dataset, load
+from geoestate.pipeline.load import load
 from geoestate.pipeline.models import PipelineError
-
-DATABASE = "geoestate_test"
-
-
-@pytest.fixture(scope="module")
-def connection():
-    try:
-        settings = Settings()
-        admin = psycopg.connect(settings.postgres_dsn, autocommit=True)
-    except (ValidationError, psycopg.OperationalError):
-        if os.environ.get("CI"):
-            raise
-        pytest.skip("PostgreSQL không chạy")
-    with admin:
-        admin.execute(f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)")
-        admin.execute(f"CREATE DATABASE {DATABASE}")
-    test_settings = settings.model_copy(update={"postgres_db": DATABASE})
-    with psycopg.connect(test_settings.postgres_dsn, autocommit=True) as connection:
-        yield connection
-
-
-@pytest.fixture
-def dataset(sample, embedder, tmp_path):
-    texts = {i.id: search_text(i) for i in sample.listings if i.duplicate_of is None}
-    return Dataset(
-        data_date=date(2026, 10, 4),
-        input_hash=sample.input_hash,
-        embedding_model=embedder.model,
-        places=sample.directory.places,
-        listings=sample.listings,
-        amenities=list(sample.amenities.values()),
-        links=sample.links,
-        vectors=embed_texts(texts, embedder, tmp_path / "cache.sqlite"),
-    )
-
 
 TABLES = {
     "wards": "id",

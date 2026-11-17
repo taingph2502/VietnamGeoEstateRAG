@@ -39,7 +39,7 @@ class Catalog[T: Option]:
         self._by_source = {_source_key(option.source or option.label): option for option in options}
         if not len(options) == len(self._by_code) == len(self._by_source):
             raise ValueError("Danh mục có mã hoặc giá trị gốc bị trùng")
-        self._phrases = PhraseIndex({o.code: (o.label, *o.keywords) for o in options})
+        self._phrases = PhraseIndex(self.spellings())
 
     def __iter__(self) -> Iterator[T]:
         return iter(self._by_code.values())
@@ -49,6 +49,10 @@ class Catalog[T: Option]:
 
     def __contains__(self, code: object) -> bool:
         return code in self._by_code
+
+    def spellings(self) -> dict[str, tuple[str, ...]]:
+        """Mọi cách viết của từng mã, để gộp vài danh mục vào một `PhraseIndex`."""
+        return {o.code: (o.label, *o.keywords) for o in self}
 
     def from_source(self, value: str) -> T | None:
         """Giá trị ứng với đúng cách ghi trong dữ liệu thô, không kể hoa thường và dấu câu."""
@@ -80,6 +84,13 @@ PROPERTY_TYPES = Catalog(
     ),
 )
 
+# Cách gọi chung cho vài loại nhà. "nhà" đứng một mình chỉ dùng khi không có loại cụ thể.
+PROPERTY_GROUPS = {
+    "nhà phố": ("house", "street_house"),
+    "nhà đất": ("house", "street_house", "villa", "shophouse"),
+    "nhà": ("house", "street_house", "villa", "shophouse"),
+}
+
 AMENITY_CATEGORIES = Catalog(
     AmenityCategory(
         "metro",
@@ -98,7 +109,14 @@ AMENITY_CATEGORIES = Catalog(
     AmenityCategory(
         "school",
         "Trường học",
-        ("gần trường", "trường mầm non", "trường mẫu giáo", "trường tiểu học", "trường cấp 1")
+        (
+            "gần trường",
+            "gần trường học",
+            "trường mầm non",
+            "trường mẫu giáo",
+            "trường tiểu học",
+            "trường cấp 1",
+        )
         + ("trường cấp 2", "trường cấp 3", "trường trung học", "trường quốc tế"),
         source="school",
         near_km=2,

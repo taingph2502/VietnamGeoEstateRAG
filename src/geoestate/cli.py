@@ -6,36 +6,106 @@ from pathlib import Path
 
 import psycopg
 
-from geoestate.config import get_settings
-from geoestate.embedding import EmbeddingError
+from geoestate.config import Settings, get_settings
+from geoestate.embedding import Embedder, EmbeddingError
+from geoestate.evaluation.labels import Corpus
+from geoestate.evaluation.questions import EvaluationError, load_questions
+from geoestate.evaluation.report import Context, render
+from geoestate.evaluation.run import evaluate
 from geoestate.pipeline.build import build
 from geoestate.pipeline.models import PipelineError
 from geoestate.pipeline.prepare import prepare
+from geoestate.search.rank import Weights
+from geoestate.search.service import Mode, open_service
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="geoestate")
-    data = parser.add_subparsers(required=True).add_parser("data", help="Dữ liệu")
-    commands = data.add_subparsers(dest="command", required=True)
-    prepare_command = commands.add_parser("prepare", help="Chép dữ liệu thô từ dự án cũ")
+    commands = parser.add_subparsers(required=True)
+
+    data = commands.add_parser("data", help="Dữ liệu").add_subparsers(required=True)
+    prepare_command = data.add_parser("prepare", help="Chép dữ liệu thô từ dự án cũ")
     prepare_command.add_argument("--source", type=Path, default=Path("references/CS2307"))
-    build_command = commands.add_parser("build", help="Dựng lại cơ sở dữ liệu")
+    prepare_command.set_defaults(run=_prepare)
+    build_command = data.add_parser("build", help="Dựng lại cơ sở dữ liệu")
     build_command.add_argument("--sample", action="store_true", help="Dùng data/sample")
+    build_command.set_defaults(run=_build)
+
+    search_command = commands.add_parser("search", help="Tìm tin bằng một câu tiếng Việt")
+    search_command.add_argument("query")
+    search_command.add_argument("--mode", type=Mode, choices=list(Mode), default=Mode.HYBRID)
+    search_command.add_argument("--limit", type=int, default=5)
+    search_command.set_defaults(run=_search)
+
+    evaluate_command = commands.add_parser("evaluate", help="Đo chất lượng tìm kiếm")
+    evaluate_command.add_argument(
+        "--split", choices=["dev", "test"], default="dev", help="test chỉ chạy khi chốt mốc"
+    )
+    evaluate_command.add_argument("--directory", type=Path, default=Path("evaluation"))
+    evaluate_command.set_defaults(run=_evaluate)
     return parser
+
+
+def _prepare(arguments: argparse.Namespace, settings: Settings) -> None:
+    count = prepare(arguments.source, settings.data_dir / "raw")
+    print(f"Đã chép {count} dòng tin vào {settings.data_dir / 'raw'}.")
+
+
+def _build(arguments: argparse.Namespace, settings: Settings) -> None:
+    build(settings, arguments.sample, lambda line: print(line, flush=True))
+
+
+def _search(arguments: argparse.Namespace, settings: Settings) -> None:
+    with psycopg.connect(settings.postgres_dsn, autocommit=True) as connection:
+        service = open_service(connection, Embedder(settings), settings.data_dir)
+        response = service.search(arguments.query, limit=arguments.limit, mode=arguments.mode)
+    print("Hiểu là: " + ("; ".join(c.label for c in response.conditions) or "không có điều kiện"))
+    for change in response.relaxations:
+        print(f"Đã nới: {change}")
+    for note in response.notes:
+        print(f"Lưu ý: {note}")
+    for component in response.degraded:
+        print(f"Đang tắt: {component}")
+    for position, result in enumerate(response.results, start=1):
+        print(f"\n{position}. {result.listing.title}\n   {result.explanation.text}")
+        print(f"   {result.listing.source_url}")
+    print(f"\n{len(response.results)} tin, dữ liệu ngày {response.data_date}.")
+
+
+def _evaluate(arguments: argparse.Namespace, settings: Settings) -> None:
+    questions = load_questions(arguments.directory / "queries.json")
+    embedder = Embedder(settings)
+    weights = Weights()
+    with psycopg.connect(settings.postgres_dsn, autocommit=True) as connection:
+        input_hash = connection.execute("SELECT input_hash FROM build_info").fetchone()[0]
+        service = open_service(connection, embedder, settings.data_dir, weights=weights)
+        evaluation = evaluate(
+            [q for q in questions if q.split == arguments.split],
+            Corpus.load(connection),
+            service,
+            list(Mode),
+        )
+    context = Context(
+        split=arguments.split,
+        data_date=service.data_date,
+        input_hash=input_hash,
+        embedding_model=embedder.model,
+        embedding_version=embedder.version(),
+        weights=f"RRF {weights.rrf:g}, mong muốn {weights.preference:g}",
+    )
+    path = arguments.directory / "reports" / f"{arguments.split}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render(evaluation, context), encoding="utf-8", newline="\n")
+    print(f"Đã ghi {path}")
 
 
 def main() -> None:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     arguments = _parser().parse_args()
-    settings = get_settings()
     try:
-        if arguments.command == "prepare":
-            count = prepare(arguments.source, settings.data_dir / "raw")
-            print(f"Đã chép {count} dòng tin vào {settings.data_dir / 'raw'}.")
-        else:
-            build(settings, arguments.sample, lambda line: print(line, flush=True))
-    except (PipelineError, EmbeddingError) as error:
+        arguments.run(arguments, get_settings())
+    except (PipelineError, EmbeddingError, EvaluationError) as error:
         sys.exit(f"Lỗi: {error}")
     except psycopg.OperationalError as error:
         sys.exit(f"Lỗi: không kết nối được PostgreSQL ({error})")
