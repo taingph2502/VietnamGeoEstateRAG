@@ -8,12 +8,14 @@ from datetime import date
 from enum import StrEnum
 from pathlib import Path
 
+import neo4j
 import psycopg
 
 from geoestate.domain.places import PlaceDirectory
 from geoestate.embedding import Embedder, EmbeddingError
 from geoestate.search import retrieve
 from geoestate.search.conditions import (
+    BelongsTo,
     Condition,
     HasFeature,
     InPlaces,
@@ -22,8 +24,9 @@ from geoestate.search.conditions import (
     OneOf,
     Strength,
 )
-from geoestate.search.entities import EntityIndex, EntityKind
+from geoestate.search.entities import EntityIndex, EntityKind, Relation
 from geoestate.search.explain import Explanation, explain
+from geoestate.search.graph import GraphError, GraphSearch, Linked, ranking
 from geoestate.search.listing import FoundListing, read_listings
 from geoestate.search.rank import Weights, diversify, fuse, order
 from geoestate.search.relax import relaxations
@@ -39,6 +42,7 @@ class Mode(StrEnum):
     TEXT = "text"
     VECTOR = "vector"
     HYBRID = "hybrid"
+    HYBRID_GRAPH = "hybrid_graph"
 
 
 @dataclass(frozen=True)
@@ -99,9 +103,11 @@ class SearchService:
         embedder: Embedder,
         directory: PlaceDirectory,
         weights: Weights | None = None,
+        graph: GraphSearch | None = None,
     ):
         self._connection = connection
         self._embedder = embedder
+        self._graph = graph
         self._directory = directory
         self._entities = EntityIndex.load(connection, directory)
         self._weights = weights or Weights()
@@ -117,7 +123,7 @@ class SearchService:
         query: str,
         filters: Sequence[Condition] = (),
         limit: int = 10,
-        mode: Mode = Mode.HYBRID,
+        mode: Mode = Mode.HYBRID_GRAPH,
     ) -> SearchResponse:
         understanding = self.understand(query)
         conditions = with_filters(understanding.conditions, filters)
@@ -126,10 +132,17 @@ class SearchService:
                 understanding, conditions, (), (), (RENTAL_MESSAGE,), self.data_date
             )
 
-        vector, degraded = None, ()
+        vector, linked, degraded = None, None, []
         if mode is not Mode.TEXT:
             vector = self._embed(query)
-            degraded = () if vector else ("embedding",)
+            if vector is None:
+                degraded.append("embedding")
+        if mode is Mode.HYBRID_GRAPH and understanding.mentions:
+            linked = self._linked(understanding)
+            if linked is None:
+                degraded.append("graph")
+            else:
+                conditions = _with_links(conditions, linked)
         words = "" if mode is Mode.VECTOR else understanding.text
 
         found: list[tuple[FoundListing, tuple[int, float]]] = []
@@ -141,12 +154,14 @@ class SearchService:
             if tier:
                 steps += self._changes(levels[tier - 1], level)
             seen = {listing.id for listing, _ in found}
-            ranked = self._ranked(level, words, vector, conditions)
+            ranked = self._ranked(level, words, vector, linked, conditions)
             found += [(item, (tier, score)) for item, score in ranked if item.id not in seen]
 
+        wanted = [m for m in understanding.mentions if m.strength is not Strength.EXCLUDED]
         asks_one_entity = (
-            len(understanding.entities) == 1
-            and understanding.entities[0].kind is not EntityKind.AMENITY
+            len(wanted) == 1
+            and wanted[0].entity.kind is not EntityKind.AMENITY
+            and wanted[0].relation is Relation.IN
         )
         if not asks_one_entity:
             found = diversify(found)
@@ -159,15 +174,16 @@ class SearchService:
             conditions,
             results,
             tuple(steps),
-            self._notes(understanding),
+            self._notes(understanding, has_links=linked is not None),
             self.data_date,
-            degraded,
+            tuple(degraded),
         )
 
-    def _ranked(self, level, words, vector, conditions) -> list[tuple[FoundListing, float]]:
+    def _ranked(self, level, words, vector, linked, conditions) -> list[tuple[FoundListing, float]]:
         branches = [
             retrieve.by_text(self._connection, words, level),
             retrieve.by_vector(self._connection, vector, level) if vector else [],
+            retrieve.keep_matching(self._connection, ranking(linked or ()), level),
         ]
         if not any(branches):
             branches = [retrieve.by_date(self._connection, level)]
@@ -175,6 +191,15 @@ class SearchService:
         listings = read_listings(self._connection, list(fused))
         # Chấm theo điều kiện gốc, để tin được nới ít đứng trước tin được nới nhiều.
         return order(fused, listings, conditions, self._weights)
+
+    def _linked(self, understanding: Understanding) -> tuple[Linked, ...] | None:
+        if self._graph is None:
+            return None
+        try:
+            return self._graph.conditions(understanding.mentions)
+        except GraphError as error:
+            logger.warning("Bỏ nhánh đồ thị: %s", error)
+            return None
 
     def _embed(self, query: str) -> list[float] | None:
         if self._embedding_model != self._embedder.model:
@@ -201,7 +226,7 @@ class SearchService:
         ]
 
     @staticmethod
-    def _notes(understanding: Understanding) -> tuple[str, ...]:
+    def _notes(understanding: Understanding, has_links: bool) -> tuple[str, ...]:
         notes = [
             f"Tên khu vực có thể chỉ nhiều nơi, đã tìm tất cả: {', '.join(condition.names)}"
             for condition in understanding.conditions
@@ -209,12 +234,18 @@ class SearchService:
             and condition.strength is not Strength.EXCLUDED
             and _has_shared_name(condition.names)
         ]
-        notes += [
-            f"Chưa tính được khoảng cách tới {entity.name}; kết quả chỉ dựa vào chữ trong tin"
-            for entity in understanding.entities
-            if entity.kind is EntityKind.AMENITY
-        ]
+        if not has_links:
+            notes += [
+                f"Chưa xét được quan hệ với {mention.entity.label}, chỉ dựa vào chữ trong tin"
+                for mention in understanding.mentions
+                if mention.relation is not Relation.IN
+            ]
         return tuple(notes)
+
+
+def _with_links(conditions: Sequence[Condition], linked: Sequence[Linked]) -> tuple[Condition, ...]:
+    """Đồ thị trả lời thay các điều kiện "thuộc dự án, đường" đọc từ PostgreSQL."""
+    return (*(c for c in conditions if not isinstance(c, BelongsTo)), *linked)
 
 
 def _has_shared_name(names: Sequence[str]) -> bool:
@@ -232,7 +263,14 @@ def _has_shared_name(names: Sequence[str]) -> bool:
     return len(set(bare)) < len(bare)
 
 
-def open_service(connection: psycopg.Connection, embedder: Embedder, data_dir: Path, **options):
+def open_service(
+    connection: psycopg.Connection,
+    embedder: Embedder,
+    data_dir: Path,
+    driver: neo4j.Driver | None = None,
+    **options,
+) -> SearchService:
     """`SearchService` với danh sách phường trong `data_dir`."""
     directory = PlaceDirectory.load(data_dir / "reference" / "hcmc_wards.json")
-    return SearchService(connection, embedder, directory, **options)
+    graph = GraphSearch(driver, connection) if driver else None
+    return SearchService(connection, embedder, directory, graph=graph, **options)

@@ -18,9 +18,11 @@ uv run geoestate data build --sample   # dựng từ data/sample, 24 tin tự vi
 | `locate` | `pipeline/locate.py` | Kiểm tra tọa độ; xác định phường, quận cũ; gom cụm |
 | `amenities` | `pipeline/amenities.py` | Nối mỗi tin với tối đa 5 tiện ích gần nhất mỗi nhóm |
 | `embed` | `pipeline/embed.py` | Tạo văn bản tìm kiếm và vector, cache trong `data/build` |
-| `load` | `pipeline/load.py` | Nạp PostgreSQL trong một transaction |
+| `load` | `pipeline/load.py`, `pipeline/graph.py` | Nạp PostgreSQL trong một transaction, rồi nạp Neo4j từ PostgreSQL |
 
-Ba bước đầu không cần dịch vụ nào. Lỗi ở bất kỳ bước nào cũng giữ nguyên cơ sở dữ liệu cũ. Nạp Neo4j sẽ được thêm cùng phần tìm kiếm bằng đồ thị.
+Ba bước đầu không cần dịch vụ nào. Lỗi trước khi nạp xong PostgreSQL giữ nguyên cơ sở dữ liệu cũ.
+
+Neo4j không có tin trùng và chỉ giữ mã, tên và quan hệ; nội dung tin luôn đọc từ PostgreSQL. Mỗi nút mang mã băm của lần dựng (`build`). Sau khi số nút và quan hệ khớp với PostgreSQL, nút `Build` mới được tạo rồi dữ liệu của lần dựng cũ bị xóa. Tìm kiếm chỉ dùng đồ thị có nút `Build` trùng với PostgreSQL, nên nếu nạp Neo4j hỏng giữa chừng thì nhánh đồ thị tắt và báo rõ thay vì trả kết quả lẫn hai bản. Chạy lại `geoestate data build` để sửa.
 
 ## Quyết định xử lý
 

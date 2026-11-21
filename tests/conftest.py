@@ -1,19 +1,24 @@
 import hashlib
 import os
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 import psycopg
 import pytest
+from neo4j.exceptions import DriverError, Neo4jError
 from pydantic import ValidationError
 
 from geoestate.config import Settings
 from geoestate.embedding import DIMENSIONS
+from geoestate.graph import open_graph
 from geoestate.pipeline.build import transform
 from geoestate.pipeline.embed import embed_texts, search_text
-from geoestate.pipeline.load import Dataset
+from geoestate.pipeline.graph import load_graph, remove_builds
+from geoestate.pipeline.load import Dataset, load
 
 DATABASE = "geoestate_test"
+GRAPH_BUILD = "test"
 DATA = Path(__file__).parents[1] / "data"
 
 
@@ -89,3 +94,25 @@ def dataset(sample, tmp_path_factory):
         links=sample.links,
         vectors=embed_texts(texts, embedder, tmp_path_factory.mktemp("cache") / "cache.sqlite"),
     )
+
+
+@pytest.fixture(scope="module")
+def graph_driver():
+    """Neo4j đang chạy. Test nạp đồ thị với `build` riêng nên không đụng dữ liệu thật."""
+    try:
+        driver = open_graph(Settings())
+        driver.verify_connectivity()
+    except (ValidationError, DriverError, Neo4jError):
+        if os.environ.get("CI"):
+            raise
+        pytest.skip("Neo4j không chạy")
+    with driver:
+        yield driver
+        remove_builds(driver, "=", GRAPH_BUILD)
+
+
+@pytest.fixture(scope="module")
+def graph_loaded(connection, dataset, graph_driver):
+    """Dữ liệu mẫu trong cả PostgreSQL và Neo4j; trả về số lượng đã nạp vào Neo4j."""
+    load(connection, replace(dataset, input_hash=GRAPH_BUILD))
+    return load_graph(connection, graph_driver)

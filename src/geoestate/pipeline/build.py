@@ -12,9 +12,11 @@ from geoestate.config import Settings
 from geoestate.domain.boundaries import WardBoundaries
 from geoestate.domain.places import PlaceDirectory
 from geoestate.embedding import Embedder
+from geoestate.graph import open_graph
 from geoestate.pipeline.amenities import link_amenities, read_amenities, read_routes
 from geoestate.pipeline.clean import clean
 from geoestate.pipeline.embed import embed_texts, search_text
+from geoestate.pipeline.graph import load_graph, remove_builds
 from geoestate.pipeline.load import Dataset, load
 from geoestate.pipeline.locate import locate
 from geoestate.pipeline.models import Amenity, AmenityLink, Listing, PipelineError
@@ -80,9 +82,13 @@ def build(settings: Settings, sample: bool, report: Callable[[str], None] = prin
     for name, value in prepared.summary().items():
         report(f"{name}: {value}")
 
-    # Kết nối trước khi tạo embedding, để không chờ lâu rồi mới biết PostgreSQL đang tắt.
-    with psycopg.connect(settings.postgres_dsn, autocommit=True) as connection:
+    # Kết nối trước khi tạo embedding, để không chờ lâu rồi mới biết một dịch vụ đang tắt.
+    with (
+        psycopg.connect(settings.postgres_dsn, autocommit=True) as connection,
+        open_graph(settings) as driver,
+    ):
         connection.execute("SELECT 1")
+        driver.verify_connectivity()
     embedder = Embedder(settings)
     embedder.pull()
     texts = {i.id: search_text(i) for i in prepared.listings if i.duplicate_of is None}
@@ -102,6 +108,12 @@ def build(settings: Settings, sample: bool, report: Callable[[str], None] = prin
         links=prepared.links,
         vectors=vectors,
     )
-    with psycopg.connect(settings.postgres_dsn, autocommit=True) as connection:
+    with (
+        psycopg.connect(settings.postgres_dsn, autocommit=True) as connection,
+        open_graph(settings) as driver,
+    ):
         load(connection, data)
-    report("Đã nạp PostgreSQL.")
+        report("Đã nạp PostgreSQL.")
+        load_graph(connection, driver)
+        remove_builds(driver, "<>", data.input_hash)
+    report("Đã nạp Neo4j.")

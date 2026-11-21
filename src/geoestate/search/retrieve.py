@@ -55,6 +55,21 @@ def by_vector(
     return _ids(connection, "l.embedding <=> %s::vector", conditions, [literal])
 
 
+def keep_matching(
+    connection: psycopg.Connection, ranked: Sequence[int], conditions: Sequence[Condition]
+) -> list[int]:
+    """Áp bộ lọc lên danh sách đã xếp hạng, giữ nguyên thứ tự, rồi mới cắt số lượng."""
+    if not ranked:
+        return []
+    return _ids(
+        connection,
+        "array_position(%s::bigint[], l.id)",
+        conditions,
+        [list(ranked)],
+        ("l.id = ANY(%s)", [list(ranked)]),
+    )
+
+
 def by_date(connection: psycopg.Connection, conditions: Sequence[Condition]) -> list[int]:
     """Tin mới nhất thỏa bộ lọc, dùng khi không nhánh nào khác có gì để xếp hạng."""
     return _ids(connection, "l.posted_on DESC", conditions)

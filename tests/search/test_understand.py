@@ -10,7 +10,7 @@ from geoestate.search.conditions import (
     OneOf,
     Strength,
 )
-from geoestate.search.entities import EntityIndex, EntityKind
+from geoestate.search.entities import EntityIndex, EntityKind, Relation
 from geoestate.search.understand import understand
 
 HOUSES = {"house", "street_house", "villa", "shophouse"}
@@ -31,6 +31,8 @@ def ask(directory):
             ("a", "market", "Chợ Bến Thành"),
             ("b", "metro", "Thảo Điền"),
             ("c", "school", "Trường tiểu học"),
+            ("e", "mall", "Gigamall"),
+            ("f", "park", "Cây xanh"),
         ],
         directory=directory,
     )
@@ -172,7 +174,7 @@ def test_excluded_project_is_not_searched_for(ask):
     [project] = find(result, BelongsTo)
     assert (project.ids, project.strength) == ((1,), Strength.EXCLUDED)
     assert "vinhomes" not in result.text
-    assert not result.entities
+    assert result.mentions[0].strength is Strength.EXCLUDED
 
 
 def test_must_and_prefer(ask):
@@ -194,12 +196,14 @@ def test_unneeded_feature_is_dropped(ask):
 
 def test_entities(ask):
     def names(query):
-        return [(e.kind, e.name) for e in ask(query).entities]
+        return [(m.entity.kind, m.entity.name) for m in ask(query).mentions]
 
     assert names("căn hộ Vinhomes Grand Park") == [(EntityKind.PROJECT, "Vinhomes Grand Park")]
     assert names("nhà gần chợ Bến Thành") == [(EntityKind.AMENITY, "Chợ Bến Thành")]
     assert names("nhà gần ga Thảo Điền") == [(EntityKind.AMENITY, "Thảo Điền")]
     assert names("nhà phố thương mại quận 9") == []
+    assert names("nhà gần Gigamall") == [(EntityKind.AMENITY, "Gigamall")]
+    assert names("nhà gần nhiều cây xanh") == []
     assert names("nhà đường Số 8") == [(EntityKind.STREET, "Số 8")]
     assert names("nhà Thảo Điền trên 20 tỷ gần trường tiểu học") == []
 
@@ -223,3 +227,38 @@ def test_remaining_text(ask):
     assert ask("chung cư ở Bình Thạnh dưới 5 tỷ").text == ""
     assert ask("biệt thự yên tĩnh thoáng mát Quận 7").text == "yen tinh thoang mat"
     assert ask("căn hộ có hồ bơi").text == "ho boi"
+
+
+@pytest.mark.parametrize(
+    ("query", "relation", "strength", "km"),
+    [
+        ("căn hộ Vinhomes Grand Park", Relation.IN, Strength.PREFERRED, None),
+        ("nhà gần Vinhomes Grand Park", Relation.NEAR, Strength.PREFERRED, None),
+        ("nhà gần dự án Vinhomes Grand Park", Relation.NEAR, Strength.PREFERRED, None),
+        ("cùng phường với dự án Masteri An Phú", Relation.SAME_WARD, Strength.REQUIRED, None),
+        ("nhà gần chợ Bến Thành", Relation.NEAR, Strength.PREFERRED, None),
+        ("nhà cách chợ Bến Thành dưới 2 km", Relation.NEAR, Strength.REQUIRED, 2),
+        ("nhà trong bán kính 500m quanh chợ Bến Thành", Relation.NEAR, Strength.REQUIRED, 0.5),
+        ("nhà không gần ga Thảo Điền", Relation.NEAR, Strength.EXCLUDED, None),
+        ("nhà không gần chợ Bến Thành", Relation.NEAR, Strength.EXCLUDED, None),
+    ],
+)
+def test_relations(ask, query, relation, strength, km):
+    result = ask(query)
+    [mention] = result.mentions
+    assert (mention.relation, mention.strength, mention.km) == (relation, strength, km)
+    assert ("ben thanh" in result.text) == ("Bến Thành" in query and "không" not in query)
+
+
+def test_place_names_have_short_forms(directory):
+    index = EntityIndex(
+        projects=[(1, "The Landmark 81 - Vinhomes Central Park")],
+        amenities=[
+            ("a", "university", "Trường Đại học Văn Lang - Cơ sở 2"),
+            ("b", "university", "Đại học Văn Lang"),
+        ],
+        directory=directory,
+    )
+    [hit] = index.find("gần đại học Văn Lang")
+    assert set(hit.entity.ids) == {"a", "b"}
+    assert index.find("căn hộ Landmark 81")[0].entity.ids == (1,)

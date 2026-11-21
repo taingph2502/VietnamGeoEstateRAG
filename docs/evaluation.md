@@ -41,22 +41,57 @@ Câu hỏi nhiều địa điểm lấy điểm thấp nhất. Tin không có t�
 - **Độ trễ:** một lần gọi tìm kiếm, gồm cả tạo embedding cho câu hỏi, sau một lượt khởi động.
 - Chênh lệch giữa hai chế độ có khoảng tin cậy 95% bằng bootstrap theo cặp câu hỏi.
 
-## Mốc giai đoạn 3
+## Kết quả
 
-Số liệu đầy đủ: [tập phát triển](../evaluation/reports/dev.md), [tập kiểm tra](../evaluation/reports/test.md).
+Số liệu đầy đủ: [tập phát triển](../evaluation/reports/dev.md), [tập kiểm tra](../evaluation/reports/test.md), [Claude chấm bổ sung](../evaluation/reports/judgments.md).
 
-| nDCG@10 | `text` | `vector` | `hybrid` |
-|---|---:|---:|---:|
-| Phát triển (134 câu) | 0,917 | 0,914 | 0,926 |
-| Kiểm tra (61 câu) | 0,925 | 0,924 | 0,935 |
+| nDCG@10 | `text` | `vector` | `hybrid` | `hybrid_graph` |
+|---|---:|---:|---:|---:|
+| Phát triển (134 câu) | 0,913 | 0,911 | 0,923 | 0,981 |
+| Kiểm tra (61 câu) | 0,925 | 0,924 | 0,935 | 0,976 |
 
-- **Chưa chứng minh được `hybrid` tốt hơn.** Ở cả hai tập, mọi khoảng tin cậy của mức chênh đều chứa 0. Bộ lọc quyết định phần lớn điểm số, vì ba chế độ dùng chung bộ lọc.
-- **Nhóm quan hệ yếu nhất** (0,560 và 0,645). Các câu như "gần công viên Tao Đàn" chỉ khớp bằng chữ. Đây là phần nhánh đồ thị ở giai đoạn 4 phải cải thiện.
+- **Chưa chứng minh được `hybrid` tốt hơn `text` hay `vector`** bằng nhãn tự động: mọi khoảng tin cậy của mức chênh đều chứa 0. Bộ lọc quyết định phần lớn điểm số, vì các chế độ dùng chung bộ lọc.
 - **Lỗi phân tích duy nhất ở tập kiểm tra** là Q153, "gần ga metro Phước Long": hệ thống cộng thêm điểm cho tin gần bất kỳ ga nào. Không sửa luật theo tập kiểm tra.
+- Ba chế độ cũ giảm khoảng 0,003 ở tập phát triển so với giai đoạn 3 do một câu, Q173 "cùng phường với dự án Vista Verde": kết quả nay được trộn nhiều dự án thay vì chỉ gồm tin của chính Vista Verde. Tập kiểm tra không đổi.
+
+## Kết luận về Neo4j
+
+**Giữ nhánh đồ thị trong tìm kiếm.** Theo luật ở mục 8.5 của SPEC, trên tập kiểm tra:
+
+| | Chênh `hybrid_graph` − `hybrid` | Khoảng tin cậy 95% |
+|---|---:|---:|
+| Nhóm quan hệ (8 câu) | +0,310 | 0,114 đến 0,520 |
+| Mỗi nhóm còn lại | 0 | 0 đến 0 |
+
+Khoảng tin cậy rộng nhưng nằm hẳn trên 0, nên không cần thêm câu hỏi. Claude chấm bổ sung cùng hướng: +0,486 (0,295 đến 0,683) trên 14 câu quan hệ. `hybrid_graph` là chế độ mặc định.
+
+**Phép đo này chứng minh giá trị của truy vấn quan hệ, chưa chứng minh giá trị của riêng Neo4j.** Thử thay toàn bộ truy vấn Cypher bằng SQL trên các bảng có sẵn trong PostgreSQL, 17 câu quan hệ của tập phát triển trả về đúng cùng danh sách tin, cùng thứ tự; phần truy vấn quan hệ mất 24 ms so với 34 ms (trung vị). Lý do là các đường đi hiện chỉ dài hai, ba bước. Neo4j được giữ vì luật đã đạt và giai đoạn sau cần đồ thị để vẽ và gợi ý tin liên quan, không phải vì PostgreSQL không làm được.
+
+### Cách nhánh đồ thị hoạt động
+
+| Câu hỏi | Đường đi | Xếp theo |
+|---|---|---|
+| Thuộc dự án, trên đường | dự án → tin | thứ hạng chung |
+| Cùng phường với dự án | dự án → tin → phường → tin | thứ hạng chung |
+| Gần dự án | dự án → tin → tiện ích → tin | tỷ lệ tiện ích chung |
+| Gần địa điểm có tên | địa điểm → tin | khoảng cách chim bay |
+
+- Khoảng cách tới địa điểm có tên luôn so bằng đường chim bay, tính từ tọa độ trong PostgreSQL, vì đồ thị chỉ có 5 tiện ích gần nhất mỗi nhóm của từng tin. Cạnh `NEAR` chỉ bổ sung quãng đường đi vào lời giải thích.
+- Bộ lọc được áp trên toàn bộ tin mà nhánh tìm thấy, rồi mới cắt còn 100.
+- Nhãn "gần dự án" và "gần địa điểm" cũng tính từ tọa độ, nên phép đo có lợi cho nhánh này.
+
+## Claude chấm bổ sung
+
+```sh
+uv run geoestate judge sheet   # xuất bảng chấm vào data/build/, không vào Git
+uv run geoestate judge report  # tính điểm từ evaluation/judgments.csv
+```
+
+30 câu (16 ngữ nghĩa, 14 quan hệ), 707 cặp, theo [tiêu chí viết trước](../evaluation/judging.md). Ở câu ngữ nghĩa, `hybrid` hơn `text` 0,101 (0,018 đến 0,206), khác với nhãn tự động vốn không đo được các ý như "yên tĩnh"; so với `vector` thì chưa kết luận được. Lệnh báo lỗi nếu tìm kiếm trả về tin chưa được chấm.
 
 ### Trọng số đã chọn
 
-Chỉ thử trên tập phát triển, chế độ `hybrid`:
+Chỉ thử trên tập phát triển, chế độ `hybrid`, ở giai đoạn 3:
 
 | RRF | Mong muốn | nDCG@10 |
 |---:|---:|---:|

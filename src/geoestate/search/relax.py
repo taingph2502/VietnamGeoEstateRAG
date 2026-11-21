@@ -5,13 +5,16 @@ from dataclasses import replace
 
 from geoestate.domain.places import PlaceDirectory, PlaceKind
 from geoestate.search.conditions import Condition, InPlaces, InRange, Near, Strength
+from geoestate.search.graph import Linked
 
 _DISTANCE_RATIO = 0.5
 _RANGE_RATIO = 0.15
 
 
 def _widen_distance(condition: Condition, _: PlaceDirectory) -> Condition:
-    return condition.widened(_DISTANCE_RATIO) if isinstance(condition, Near) else condition
+    return (
+        condition.widened(_DISTANCE_RATIO) if isinstance(condition, (Near, Linked)) else condition
+    )
 
 
 def _widen_range(condition: Condition, _: PlaceDirectory) -> Condition:

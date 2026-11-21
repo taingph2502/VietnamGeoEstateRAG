@@ -2,7 +2,7 @@
 
 Hỏi bằng tiếng Việt, tìm tin rao bán bất động sản tại TP.HCM (địa giới sau sáp nhập) và biết vì sao từng tin phù hợp.
 
-Dự án cá nhân, đang xây dựng. Thiết kế và tiến độ dự kiến nằm trong [SPEC.md](SPEC.md). Hiện có pipeline dữ liệu, tìm kiếm bằng toàn văn và vector, và lệnh đánh giá; chưa có đồ thị, chat, API và web.
+Dự án cá nhân, đang xây dựng. Thiết kế và tiến độ dự kiến nằm trong [SPEC.md](SPEC.md). Hiện có pipeline dữ liệu, tìm kiếm bằng toàn văn, vector và đồ thị, và lệnh đánh giá; chưa có chat, API và web.
 
 ## Phát triển
 
@@ -15,12 +15,12 @@ uv run ruff check .
 uv run pytest
 ```
 
-Test cần cơ sở dữ liệu tự bỏ qua khi PostgreSQL không chạy.
+Test cần cơ sở dữ liệu tự bỏ qua khi PostgreSQL hoặc Neo4j không chạy.
 
 ## Dựng dữ liệu
 
 ```sh
-docker compose up -d postgres ollama
+docker compose up -d
 uv run geoestate data build --sample
 ```
 
@@ -34,7 +34,7 @@ Xem [docs/data.md](docs/data.md) để biết dữ liệu được xử lý th�
 uv run geoestate search "căn hộ khoảng 4 tỷ gần trường học ở Quận 7"
 ```
 
-Kết quả gồm cách hệ thống hiểu câu hỏi, điều kiện đã nới và lý do chọn từng tin. Chất lượng được đo bằng `geoestate evaluate`; cách đo và kết quả nằm trong [docs/evaluation.md](docs/evaluation.md).
+Kết quả gồm cách hệ thống hiểu câu hỏi, điều kiện đã nới và lý do chọn từng tin. Câu hỏi có tên dự án, đường hoặc địa điểm ("nhà gần công viên Tao Đàn", "cùng phường với dự án Vista Verde") đi qua đồ thị Neo4j; khi Neo4j tắt, tìm kiếm vẫn chạy và báo rõ phần bị thiếu. Chất lượng được đo bằng `geoestate evaluate`; cách đo và kết quả nằm trong [docs/evaluation.md](docs/evaluation.md).
 
 ## Nguồn dữ liệu tham chiếu
 

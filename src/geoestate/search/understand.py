@@ -27,7 +27,14 @@ from geoestate.search.conditions import (
     Strength,
     around,
 )
-from geoestate.search.entities import Entity, EntityHit, EntityIndex, EntityKind
+from geoestate.search.entities import (
+    Entity,
+    EntityHit,
+    EntityIndex,
+    EntityKind,
+    Mention,
+    Relation,
+)
 
 
 @dataclass(frozen=True)
@@ -35,14 +42,14 @@ class Understanding:
     """Cách hệ thống hiểu câu hỏi.
 
     Attributes:
-        entities: Dự án, đường, địa điểm được gọi tên.
+        mentions: Dự án, đường, địa điểm được gọi tên.
         text: Phần chữ còn lại sau khi bỏ điều kiện lọc và từ đệm, dùng cho tìm toàn văn.
         is_rental: Người dùng hỏi thuê nhà, hệ thống không hỗ trợ.
     """
 
     conditions: tuple[Condition, ...]
     text: str
-    entities: tuple[Entity, ...] = ()
+    mentions: tuple[Mention, ...] = ()
     is_rental: bool = False
 
 
@@ -473,12 +480,38 @@ _ENTITY_FIELDS = {EntityKind.PROJECT: "project_id", EntityKind.STREET: "street_i
 
 
 def _before(low: str, hit: EntityHit) -> str:
-    return re.sub(r"\b(?:du an|duong|pho|mat tien)\s*$", "", low[: hit.start])
+    return re.sub(
+        r"\b(?:du an|duong|pho|mat tien|(?:nha )?ga(?: metro)?|metro)\s*$", "", low[: hit.start]
+    )
 
 
-def _without(hit: EntityHit) -> _Found:
-    """ "Không lấy dự án X"."""
-    return _Found(_belongs_to(hit.entity, Strength.EXCLUDED), hit.start, hit.end)
+_SAME_WARD_CUE = re.compile(r"\bcung\s+(?:phuong|khu vuc|khu)(?:\s+(?:voi|nhu))?\s*$")
+_NEAR_ENTITY_CUE = re.compile(r"\b(?:gan|sat|canh|ke|ben|cach|quanh|doi dien)(?:\s+voi)?\s*$")
+
+
+def _mention(low: str, hit: EntityHit) -> tuple[Mention, _Found]:
+    """Quan hệ người dùng muốn với thực thể, và đoạn chữ đã dùng để biết điều đó."""
+    before, start, end = _before(low, hit), hit.start, hit.end
+    default, km = Strength.PREFERRED, None
+    if _SAME_WARD_CUE.search(before):
+        relation, default = Relation.SAME_WARD, Strength.REQUIRED
+    elif hit.entity.kind is EntityKind.AMENITY or _NEAR_ENTITY_CUE.search(before):
+        relation = Relation.NEAR
+    else:
+        relation = Relation.IN
+    strength, locked = _strength(before, len(before), len(before), default)
+    if strength is _IGNORED:
+        strength, locked = Strength.PREFERRED, False
+    if hit.entity.kind is EntityKind.AMENITY:
+        if after := _DISTANCE_AFTER.match(low, end):
+            km, end = _km(after[2], after[3]), after.end()
+            if after["far"]:
+                strength = Strength.EXCLUDED
+        elif distance := _DISTANCE_BEFORE.search(before):
+            km, start = _km(distance[1], distance[2]), distance.start()
+        if km is not None and strength is Strength.PREFERRED:
+            strength = Strength.REQUIRED
+    return Mention(hit.entity, relation, strength, km, locked), _Found(None, start, end)
 
 
 def _belongs_to(entity: Entity, strength: Strength) -> BelongsTo:
@@ -496,7 +529,7 @@ def _aligned_fold(text: str) -> str:
     return "".join((fold(c) or " ")[0] for c in text)
 
 
-def _mask(text: str, spans: Iterable[_Found | EntityHit]) -> str:
+def _mask(text: str, spans: Iterable[_Found]) -> str:
     characters = list(text)
     for span in spans:
         # Dấu "|" ngăn hai vế quanh đoạn đã đọc dính vào nhau.
@@ -514,34 +547,36 @@ def understand(
         return Understanding((), "", is_rental=True)
 
     hits = index.find(text) if index else []
-    excluded = [
-        h for h in hits if h.entity.kind in _ENTITY_FIELDS and _EXCLUDE.search(_before(low, h))
-    ]
-    entities = [h for h in hits if h not in excluded]
+    pairs = [_mention(low, hit) for hit in hits]
+    mentions = [mention for mention, _ in pairs]
+    spans = [span for _, span in pairs]
     # "An Phú" trong "Masteri An Phú" không phải là địa danh, "1050" trong tên không phải là số.
-    named = _mask(text, hits)
+    named = _mask(text, spans)
     places = _places(named, _aligned_fold(named), directory)
     masked = _mask(named, places)
     numbers = _numbers(_aligned_fold(masked))
     masked = _mask(named, [*places, *numbers])
     options = _options(masked, _aligned_fold(masked))
 
-    found = places + numbers + options + [_without(hit) for hit in excluded]
+    found = places + numbers + options
     named_conditions = [
-        _belongs_to(hit.entity, Strength.PREFERRED)
-        for hit in entities
-        if hit.entity.kind in _ENTITY_FIELDS
+        _belongs_to(
+            m.entity, Strength.EXCLUDED if m.strength is Strength.EXCLUDED else Strength.PREFERRED
+        )
+        for m in mentions
+        if m.entity.kind in _ENTITY_FIELDS
     ]
     conditions = tuple(
         dict.fromkeys([*(f.condition for f in found if f.condition), *named_conditions])
     )
     # Điều kiện mong muốn không lọc, nên chữ của nó vẫn có ích cho tìm toàn văn.
     used = [f for f in found if not f.condition or f.condition.strength is not Strength.PREFERRED]
-    rest = _aligned_fold(_mask(_mask(text, used), entities))
-    rest = _FILLERS.sub(" ", rest) + " ".join(["", *(hit.entity.name for hit in entities)])
+    rest = _aligned_fold(_mask(_mask(text, used), spans))
+    names = [m.entity.name for m in mentions if m.strength is not Strength.EXCLUDED]
+    rest = _FILLERS.sub(" ", rest) + " ".join(["", *names])
     words = [word.folded for word in split_words(rest) if len(word.folded) > 1]
     return Understanding(
         conditions,
         " ".join(dict.fromkeys(words)),
-        tuple(dict.fromkeys(hit.entity for hit in entities)),
+        tuple(dict.fromkeys(mentions)),
     )

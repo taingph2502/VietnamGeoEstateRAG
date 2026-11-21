@@ -5,21 +5,26 @@ from dataclasses import dataclass
 from datetime import date
 from itertools import combinations
 
+from geoestate.evaluation.judging import RELATION_GROUP
 from geoestate.evaluation.metrics import CUTOFF, bootstrap_difference, percentile
 from geoestate.evaluation.run import Evaluation, Outcome
+from geoestate.search.service import Mode
 
 _LIMITS = """## Giới hạn
 
 - Nhãn tự động dùng cùng trường dữ liệu với bộ lọc, nên điểm cao chủ yếu cho thấy hệ thống hiểu đúng
   câu hỏi và lấy đúng dữ liệu, không chứng minh người dùng hài lòng.
 - Câu nhóm `semantic_intent` hầu như chỉ có nhãn về loại nhà. Điểm của nhóm này không đo được ý
-  "yên tĩnh", "thoáng mát"; phần đó cần Claude chấm bổ sung.
+  "yên tĩnh", "thoáng mát"; phần đó nằm trong báo cáo Claude chấm bổ sung (`judgments.md`).
 - Nhãn quan hệ tính từ tọa độ, là nguồn mà cạnh `NEAR` của đồ thị cũng dùng, nên có lợi cho đồ thị.
 - Tiện nghi lấy từ chữ trong tin. Tin không nhắc tới chưa chắc là không có.
 - Luật hiểu câu hỏi được viết sau khi đã đọc toàn bộ 150 câu cũ. Độ chính xác phân tích trên các
   câu cũ vì vậy cao hơn so với câu hỏi hoàn toàn mới, kể cả ở tập kiểm tra.
 - Không có người thật kiểm chứng.
 """
+
+
+MAX_DROP = 0.02
 
 
 @dataclass(frozen=True)
@@ -57,6 +62,39 @@ def _summary(outcomes: list[Outcome]) -> list[str]:
         _show(sum(not o.listing_ids for o in outcomes) / len(outcomes)),
         f"{percentile(times, 0.5):.0f}",
         f"{percentile(times, 0.95):.0f}",
+    ]
+
+
+def _graph_rule(evaluation: Evaluation, groups: Sequence[str]) -> list[str]:
+    """Luật giữ Neo4j trong tìm kiếm, mục 8.5 của SPEC."""
+    rows, kept = [], True
+    for group in groups:
+        pairs = [
+            (new.ndcg, old.ndcg)
+            for new, old in zip(
+                evaluation.outcomes[Mode.HYBRID_GRAPH],
+                evaluation.outcomes[Mode.HYBRID],
+                strict=True,
+            )
+            if old.ndcg is not None and old.question.group == group
+        ]
+        mean, low, high = bootstrap_difference(*zip(*pairs, strict=True))
+        passed = low > 0 if group == RELATION_GROUP else mean >= -MAX_DROP
+        kept = kept and passed
+        rows.append(
+            [
+                f"`{group}`",
+                _show(mean),
+                f"{_show(low)} đến {_show(high)}",
+                "đạt" if passed else "KHÔNG",
+            ]
+        )
+    return [
+        "## Luật giữ Neo4j trong tìm kiếm",
+        f"So `hybrid_graph` với `hybrid`: nhóm `{RELATION_GROUP}` phải tăng với khoảng tin cậy nằm "
+        f"trên 0, không nhóm nào khác giảm quá {_show(MAX_DROP)}.",
+        _table(["Nhóm", "Chênh nDCG@10", "Khoảng tin cậy 95%", "Luật"], rows),
+        f"**Kết quả theo luật: {'đạt' if kept else 'không đạt'}.**",
     ]
 
 
@@ -104,6 +142,9 @@ nDCG và MRR{": " + ", ".join(evaluation.without_answer) if evaluation.without_a
             f"## Chênh lệch nDCG@{CUTOFF}",
             _table(["So sánh", "Chênh trung bình", "Khoảng tin cậy 95%"], rows),
         ]
+
+    if {Mode.HYBRID, Mode.HYBRID_GRAPH} <= set(modes) and RELATION_GROUP in groups:
+        sections += _graph_rule(evaluation, groups)
 
     rows = []
     for group in groups:

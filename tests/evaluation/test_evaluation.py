@@ -1,16 +1,19 @@
 import ast
+import json
 import math
 from pathlib import Path
 
 import pytest
 
+from geoestate.evaluation import judging
 from geoestate.evaluation import labels as labels_module
 from geoestate.evaluation.labels import Corpus, grade
 from geoestate.evaluation.metrics import bootstrap_difference, ndcg, percentile, reciprocal_rank
 from geoestate.evaluation.questions import EvaluationError, Question, load_questions
-from geoestate.evaluation.report import Context, render
-from geoestate.evaluation.run import evaluate
+from geoestate.evaluation.report import Context, _graph_rule, render
+from geoestate.evaluation.run import Evaluation, Outcome, evaluate
 from geoestate.pipeline.load import load
+from geoestate.search.graph import GraphSearch
 from geoestate.search.service import Mode, SearchService
 
 QUESTIONS = Path(__file__).parents[2] / "evaluation" / "queries.json"
@@ -125,3 +128,54 @@ def test_evaluation_stops_when_a_component_is_off(service, corpus, embedder, mon
     monkeypatch.setattr(embedder, "model", "khác", raising=False)
     with pytest.raises(EvaluationError, match="embedding"):
         evaluate([question(query="nhà")], corpus, service, [Mode.VECTOR])
+
+
+@pytest.mark.parametrize(
+    ("relation", "other", "verdict"),
+    [
+        ([1.0, 0.9, 1.0], [0.8, 0.8], "đạt"),
+        ([1.0, 0.0, 0.5], [0.8, 0.8], "không đạt"),  # Khoảng tin cậy chứa 0.
+        ([1.0, 0.9, 1.0], [0.8, 0.7], "không đạt"),  # Nhóm khác giảm quá 0,02.
+    ],
+)
+def test_graph_rule(relation, other, verdict):
+    def outcomes(scores, others):
+        groups = [("relation", s) for s in scores] + [("location", s) for s in others]
+        return [Outcome(question(group=g), (), None, s, None, 0) for g, s in groups]
+
+    evaluation = Evaluation(
+        {
+            Mode.HYBRID: outcomes([0.5, 0.5, 0.5], [0.8, 0.8]),
+            Mode.HYBRID_GRAPH: outcomes(relation, other),
+        },
+        [],
+        "",
+        (),
+    )
+    lines = _graph_rule(evaluation, ["relation", "location"])
+    assert lines[-1] == f"**Kết quả theo luật: {verdict}.**"
+
+
+def test_judgments(tmp_path):
+    path = tmp_path / "judgments.csv"
+    path.write_text("question_id,listing_id,score\nT,1,2\nT,2,0\n", encoding="utf-8")
+    judgments = judging.read_judgments(path)
+    assert judging.scores({Mode.TEXT: {"T": [1, 2]}}, judgments) == {Mode.TEXT: {"T": (1.0, 1.0)}}
+    with pytest.raises(EvaluationError, match="chưa chấm"):
+        judging.scores({Mode.TEXT: {"T": [1, 3]}}, judgments)
+    path.write_text("question_id,listing_id,score\nT,1,3\n", encoding="utf-8")
+    with pytest.raises(EvaluationError, match="không hợp lệ"):
+        judging.read_judgments(path)
+
+
+def test_sheet_hides_how_listings_were_found(
+    corpus, connection, embedder, sample, graph_loaded, graph_driver, tmp_path
+):
+    graph = GraphSearch(graph_driver, connection)
+    service = SearchService(connection, embedder, sample.directory, graph=graph)
+    path = tmp_path / "sheet.jsonl"
+    count = judging.write_sheet(path, connection, service, [question(query="căn hộ Quận 7")])
+    sheet = json.loads(path.read_text(encoding="utf-8"))
+    assert sheet.keys() == {"question", "query", "listings"}
+    assert count == len(sheet["listings"]) > 0
+    assert not {"score", "mode", "rank"} & sheet["listings"][0].keys()

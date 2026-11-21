@@ -4,14 +4,17 @@ import argparse
 import sys
 from pathlib import Path
 
+import neo4j
 import psycopg
 
 from geoestate.config import Settings, get_settings
 from geoestate.embedding import Embedder, EmbeddingError
+from geoestate.evaluation import judging
 from geoestate.evaluation.labels import Corpus
 from geoestate.evaluation.questions import EvaluationError, load_questions
 from geoestate.evaluation.report import Context, render
 from geoestate.evaluation.run import evaluate
+from geoestate.graph import open_graph
 from geoestate.pipeline.build import build
 from geoestate.pipeline.models import PipelineError
 from geoestate.pipeline.prepare import prepare
@@ -33,7 +36,7 @@ def _parser() -> argparse.ArgumentParser:
 
     search_command = commands.add_parser("search", help="Tìm tin bằng một câu tiếng Việt")
     search_command.add_argument("query")
-    search_command.add_argument("--mode", type=Mode, choices=list(Mode), default=Mode.HYBRID)
+    search_command.add_argument("--mode", type=Mode, choices=list(Mode), default=Mode.HYBRID_GRAPH)
     search_command.add_argument("--limit", type=int, default=5)
     search_command.set_defaults(run=_search)
 
@@ -43,6 +46,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     evaluate_command.add_argument("--directory", type=Path, default=Path("evaluation"))
     evaluate_command.set_defaults(run=_evaluate)
+
+    judge_command = commands.add_parser("judge", help="Chấm bổ sung theo evaluation/judging.md")
+    judge_command.add_argument(
+        "action", choices=["sheet", "report"], help="sheet: xuất bảng chấm; report: tính điểm"
+    )
+    judge_command.add_argument("--directory", type=Path, default=Path("evaluation"))
+    judge_command.set_defaults(run=_judge)
     return parser
 
 
@@ -56,8 +66,11 @@ def _build(arguments: argparse.Namespace, settings: Settings) -> None:
 
 
 def _search(arguments: argparse.Namespace, settings: Settings) -> None:
-    with psycopg.connect(settings.postgres_dsn, autocommit=True) as connection:
-        service = open_service(connection, Embedder(settings), settings.data_dir)
+    with (
+        psycopg.connect(settings.postgres_dsn, autocommit=True) as connection,
+        open_graph(settings) as driver,
+    ):
+        service = open_service(connection, Embedder(settings), settings.data_dir, driver)
         response = service.search(arguments.query, limit=arguments.limit, mode=arguments.mode)
     print("Hiểu là: " + ("; ".join(c.label for c in response.conditions) or "không có điều kiện"))
     for change in response.relaxations:
@@ -76,9 +89,12 @@ def _evaluate(arguments: argparse.Namespace, settings: Settings) -> None:
     questions = load_questions(arguments.directory / "queries.json")
     embedder = Embedder(settings)
     weights = Weights()
-    with psycopg.connect(settings.postgres_dsn, autocommit=True) as connection:
+    with (
+        psycopg.connect(settings.postgres_dsn, autocommit=True) as connection,
+        open_graph(settings) as driver,
+    ):
         input_hash = connection.execute("SELECT input_hash FROM build_info").fetchone()[0]
-        service = open_service(connection, embedder, settings.data_dir, weights=weights)
+        service = open_service(connection, embedder, settings.data_dir, driver, weights=weights)
         evaluation = evaluate(
             [q for q in questions if q.split == arguments.split],
             Corpus.load(connection),
@@ -99,6 +115,26 @@ def _evaluate(arguments: argparse.Namespace, settings: Settings) -> None:
     print(f"Đã ghi {path}")
 
 
+def _judge(arguments: argparse.Namespace, settings: Settings) -> None:
+    questions = judging.judged_questions(load_questions(arguments.directory / "queries.json"))
+    with (
+        psycopg.connect(settings.postgres_dsn, autocommit=True) as connection,
+        open_graph(settings) as driver,
+    ):
+        service = open_service(connection, Embedder(settings), settings.data_dir, driver)
+        if arguments.action == "sheet":
+            path = settings.data_dir / "build" / "judging.jsonl"
+            count = judging.write_sheet(path, connection, service, questions)
+            print(f"Đã ghi {count} cặp cần chấm vào {path}")
+            return
+        ranked = judging.ranked_ids(service, questions)
+    judgments = judging.read_judgments(arguments.directory / "judgments.csv")
+    results = judging.scores(ranked, judgments)
+    path = arguments.directory / "reports" / "judgments.md"
+    path.write_text(judging.render(questions, results, judgments), encoding="utf-8", newline="\n")
+    print(f"Đã ghi {path}")
+
+
 def main() -> None:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
@@ -107,6 +143,8 @@ def main() -> None:
         arguments.run(arguments, get_settings())
     except (PipelineError, EmbeddingError, EvaluationError) as error:
         sys.exit(f"Lỗi: {error}")
+    except (neo4j.exceptions.DriverError, neo4j.exceptions.Neo4jError) as error:
+        sys.exit(f"Lỗi: Neo4j ({error})")
     except psycopg.OperationalError as error:
         sys.exit(f"Lỗi: không kết nối được PostgreSQL ({error})")
 

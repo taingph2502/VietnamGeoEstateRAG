@@ -4,7 +4,12 @@ version = "0.1.0"
 description = "Tìm kiếm và tư vấn bất động sản TP.HCM bằng tiếng Việt"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["httpx>=0.28", "psycopg[binary]>=3.2", "pydantic-settings>=2.7"]
+dependencies = [
+    "httpx>=0.28",
+    "neo4j>=5.28",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.7",
+]
 
 [project.scripts]
 geoestate = "geoestate.cli:main"
