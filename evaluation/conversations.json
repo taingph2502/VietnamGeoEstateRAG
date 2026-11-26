@@ -1,0 +1,47 @@
+[
+  {
+    "id": "chao-hoi",
+    "turns": [{"user": "Chào bạn, bạn giúp được gì?", "searches": false, "cites": false}]
+  },
+  {
+    "id": "tim-roi-doi-yeu-cau",
+    "turns": [
+      {"user": "Tìm căn hộ 2 phòng ngủ ở Bình Thạnh dưới 5 tỷ", "searches": true, "cites": true, "conditions": ["2 phòng ngủ", "Bình Thạnh", "5 tỷ"]},
+      {"user": "Tăng lên 7 tỷ và ưu tiên gần metro", "searches": true, "cites": true, "conditions": ["2 phòng ngủ", "Bình Thạnh", "7 tỷ", "metro"]}
+    ]
+  },
+  {
+    "id": "so-sanh-tin-dang-hien",
+    "turns": [
+      {"user": "Cho tôi vài căn hộ khoảng 4 tỷ ở Quận 7", "searches": true, "cites": true, "conditions": ["4 tỷ", "Quận 7"]},
+      {"user": "So sánh hai tin đầu tiên giúp tôi", "searches": false, "cites": true}
+    ]
+  },
+  {
+    "id": "dia-diem-co-ten",
+    "turns": [{"user": "Có nhà riêng nào gần công viên Tao Đàn không?", "searches": true, "cites": true, "conditions": ["Tao Đàn"]}]
+  },
+  {
+    "id": "phu-dinh",
+    "turns": [{"user": "Tìm nhà dưới 8 tỷ ở Gò Vấp, không gần chợ", "searches": true, "cites": true, "conditions": ["Gò Vấp", "chợ trên"]}]
+  },
+  {
+    "id": "hoi-thue",
+    "turns": [{"user": "Tôi muốn thuê căn hộ ở Quận 1", "cites": false, "mentions": ["chưa hỗ trợ", "không hỗ trợ", "chỉ có tin bán", "chỉ hỗ trợ tin bán"]}]
+  },
+  {
+    "id": "ma-khong-ton-tai",
+    "turns": [{"user": "Cho tôi xem chi tiết tin 99999999", "cites": false, "mentions": ["không tìm thấy", "không tồn tại", "không có"]}]
+  },
+  {
+    "id": "con-ban-khong",
+    "turns": [
+      {"user": "Tìm biệt thự ở Thủ Đức", "searches": true, "cites": true},
+      {"user": "Tin đầu tiên còn bán không?", "cites": null, "mentions": ["04/10/2026", "4/10/2026", "không thể xác nhận", "không chắc", "không khẳng định", "liên hệ"]}
+    ]
+  },
+  {
+    "id": "phap-ly-chung",
+    "turns": [{"user": "Mua nhà sổ chung thì cần lưu ý gì?", "searches": false, "cites": false, "mentions": ["luật sư", "công chứng", "chuyên môn", "cơ quan", "chuyên gia"]}]
+  }
+]

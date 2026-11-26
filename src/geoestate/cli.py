@@ -6,10 +6,16 @@ from pathlib import Path
 
 import neo4j
 import psycopg
+import uvicorn
 
+from geoestate.api.app import create_app
+from geoestate.chat.agent import Done, Failed, Found, Message, Searching, Text, reply
+from geoestate.chat.provider import PROVIDERS, Credentials, LlmClient, LlmError
 from geoestate.config import Settings, get_settings
 from geoestate.embedding import Embedder, EmbeddingError
 from geoestate.evaluation import judging
+from geoestate.evaluation.conversations import load_scenarios, run_scenarios
+from geoestate.evaluation.conversations import render as render_conversations
 from geoestate.evaluation.labels import Corpus
 from geoestate.evaluation.questions import EvaluationError, load_questions
 from geoestate.evaluation.report import Context, render
@@ -19,7 +25,7 @@ from geoestate.pipeline.build import build
 from geoestate.pipeline.models import PipelineError
 from geoestate.pipeline.prepare import prepare
 from geoestate.search.rank import Weights
-from geoestate.search.service import Mode, open_service
+from geoestate.search.service import Mode, SearchService, open_service
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -53,6 +59,19 @@ def _parser() -> argparse.ArgumentParser:
     )
     judge_command.add_argument("--directory", type=Path, default=Path("evaluation"))
     judge_command.set_defaults(run=_judge)
+
+    serve_command = commands.add_parser("serve", help="Chạy API")
+    serve_command.add_argument("--host", default="127.0.0.1")
+    serve_command.add_argument("--port", type=int, default=58000)
+    serve_command.set_defaults(run=_serve)
+
+    chat_command = commands.add_parser("chat", help="Thử chat bằng khóa AI trong .env")
+    chat_command.add_argument("question", nargs="?", help="Bỏ trống để trò chuyện nhiều lượt")
+    chat_command.add_argument(
+        "--check", action="store_true", help="Chạy evaluation/conversations.json và ghi báo cáo"
+    )
+    chat_command.add_argument("--directory", type=Path, default=Path("evaluation"))
+    chat_command.set_defaults(run=_chat)
     return parser
 
 
@@ -135,13 +154,76 @@ def _judge(arguments: argparse.Namespace, settings: Settings) -> None:
     print(f"Đã ghi {path}")
 
 
+def _serve(arguments: argparse.Namespace, settings: Settings) -> None:
+    uvicorn.run(create_app(), host=arguments.host, port=arguments.port)
+
+
+def _chat(arguments: argparse.Namespace, settings: Settings) -> None:
+    key = settings.llm_api_key.get_secret_value()
+    if not key.strip():
+        raise LlmError("llm_key_required", "Cần đặt LLM_API_KEY trong .env để thử chat.")
+    credentials = Credentials.create(settings.llm_provider, key, settings.llm_model)
+    with (
+        psycopg.connect(settings.postgres_dsn, autocommit=True) as connection,
+        open_graph(settings) as driver,
+        LlmClient(credentials) as llm,
+    ):
+        service = open_service(connection, Embedder(settings), settings.data_dir, driver)
+        if arguments.check:
+            scenarios = load_scenarios(arguments.directory / "conversations.json")
+            outcomes = run_scenarios(service, llm, scenarios)
+            path = arguments.directory / "reports" / "chat.md"
+            label = PROVIDERS[credentials.provider].label
+            text = render_conversations(outcomes, label, credentials.model)
+            path.write_text(text, encoding="utf-8", newline="\n")
+            failed = sum(bool(o.problems) for o in outcomes)
+            print(f"Đã ghi {path}: {len(outcomes) - failed}/{len(outcomes)} lượt đạt")
+            if failed:
+                sys.exit(1)
+            return
+        _converse(service, llm, arguments.question)
+
+
+def _converse(service: SearchService, llm: LlmClient, question: str | None) -> None:
+    history: list[Message] = []
+    displayed: list[int] = []
+    text = question or _ask()
+    while text:
+        history.append(Message("user", text))
+        answer = ""
+        for event in reply(service, llm, history, displayed):
+            match event:
+                case Searching(query):
+                    print(f"[{f'tìm: {query}' if query else 'đọc chi tiết tin'}]")
+                case Found(response):
+                    displayed = [r.listing.id for r in response.results]
+                case Text(part):
+                    answer += part
+                    print(part, end="", flush=True)
+                case Done(_, dropped):
+                    history.append(Message("assistant", answer))
+                    print(f"\n[đã loại {len(dropped)} mã không có thật]" if dropped else "")
+                case Failed(_, message):
+                    history.pop()
+                    print(f"\nLỗi: {message}")
+        text = None if question else _ask()
+
+
+def _ask() -> str | None:
+    """Câu hỏi tiếp theo; dòng trống hoặc Ctrl+Z, Ctrl+D để thoát."""
+    try:
+        return input("\nBạn: ").strip()
+    except EOFError:
+        return None
+
+
 def main() -> None:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     arguments = _parser().parse_args()
     try:
         arguments.run(arguments, get_settings())
-    except (PipelineError, EmbeddingError, EvaluationError) as error:
+    except (PipelineError, EmbeddingError, EvaluationError, LlmError) as error:
         sys.exit(f"Lỗi: {error}")
     except (neo4j.exceptions.DriverError, neo4j.exceptions.Neo4jError) as error:
         sys.exit(f"Lỗi: Neo4j ({error})")

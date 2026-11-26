@@ -2,8 +2,8 @@
 
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Iterator
+from dataclasses import dataclass, replace
 
 from geoestate.domain.catalog import (
     AMENITY_CATEGORIES,
@@ -51,6 +51,21 @@ class Understanding:
     text: str
     mentions: tuple[Mention, ...] = ()
     is_rental: bool = False
+
+    def without(self, keys: Collection[str]) -> "Understanding":
+        """Bỏ các điều kiện và thực thể có `key` trong danh sách."""
+        dropped = {
+            word.folded
+            for mention in self.mentions
+            if mention.key in keys
+            for word in split_words(mention.entity.name)
+        }
+        return replace(
+            self,
+            conditions=tuple(c for c in self.conditions if c.key not in keys),
+            mentions=tuple(m for m in self.mentions if m.key not in keys),
+            text=" ".join(word for word in self.text.split() if word not in dropped),
+        )
 
 
 @dataclass(frozen=True)

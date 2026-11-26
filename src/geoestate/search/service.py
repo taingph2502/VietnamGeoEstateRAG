@@ -2,7 +2,7 @@
 
 import logging
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
@@ -17,18 +17,16 @@ from geoestate.search import retrieve
 from geoestate.search.conditions import (
     BelongsTo,
     Condition,
-    HasFeature,
     InPlaces,
-    InRange,
-    Near,
-    OneOf,
     Strength,
 )
+from geoestate.search.detail import ListingDetail, read_details
 from geoestate.search.entities import EntityIndex, EntityKind, Relation
 from geoestate.search.explain import Explanation, explain
 from geoestate.search.graph import GraphError, GraphSearch, Linked, ranking
 from geoestate.search.listing import FoundListing, read_listings
 from geoestate.search.rank import Weights, diversify, fuse, order
+from geoestate.search.related import GraphPicture, RelatedListings, draw, find_related
 from geoestate.search.relax import relaxations
 from geoestate.search.understand import Understanding, understand
 
@@ -75,24 +73,12 @@ class SearchResponse:
     degraded: tuple[str, ...] = ()
 
 
-def _subject(condition: Condition) -> tuple:
-    """Hai điều kiện cùng chủ đề thì mâu thuẫn hoặc thay thế nhau."""
-    match condition:
-        case InRange() | OneOf():
-            return type(condition), condition.field
-        case Near():
-            return Near, condition.category
-        case HasFeature():
-            return HasFeature, condition.code
-    return (type(condition),)
-
-
 def with_filters(
     conditions: Sequence[Condition], filters: Sequence[Condition]
 ) -> tuple[Condition, ...]:
     """Bộ lọc giao diện thay điều kiện cùng chủ đề trong câu hỏi, và không bao giờ bị nới."""
-    replaced = {_subject(c) for c in filters}
-    kept = [c for c in conditions if _subject(c) not in replaced]
+    replaced = {c.subject for c in filters}
+    kept = [c for c in conditions if c.subject not in replaced]
     return (*kept, *(replace(c, locked=True) for c in filters))
 
 
@@ -104,12 +90,14 @@ class SearchService:
         directory: PlaceDirectory,
         weights: Weights | None = None,
         graph: GraphSearch | None = None,
+        entities: EntityIndex | None = None,
     ):
+        """`entities` dùng lại chỉ mục tên đã đọc từ cùng bản dữ liệu."""
         self._connection = connection
         self._embedder = embedder
         self._graph = graph
         self._directory = directory
-        self._entities = EntityIndex.load(connection, directory)
+        self._entities = entities or EntityIndex.load(connection, directory)
         self._weights = weights or Weights()
         self.data_date, self._embedding_model = connection.execute(
             "SELECT data_date, embedding_model FROM build_info"
@@ -124,8 +112,10 @@ class SearchService:
         filters: Sequence[Condition] = (),
         limit: int = 10,
         mode: Mode = Mode.HYBRID_GRAPH,
+        removed: Collection[str] = (),
     ) -> SearchResponse:
-        understanding = self.understand(query)
+        """`removed` là `key` của các điều kiện người dùng đã bỏ khỏi cách hiểu câu hỏi."""
+        understanding = self.understand(query).without(removed)
         conditions = with_filters(understanding.conditions, filters)
         if understanding.is_rental:
             return SearchResponse(
@@ -133,7 +123,7 @@ class SearchService:
             )
 
         vector, linked, degraded = None, None, []
-        if mode is not Mode.TEXT:
+        if mode is not Mode.TEXT and query.strip():
             vector = self._embed(query)
             if vector is None:
                 degraded.append("embedding")
@@ -178,6 +168,34 @@ class SearchService:
             self.data_date,
             tuple(degraded),
         )
+
+    def details(self, ids: Sequence[int]) -> dict[int, ListingDetail]:
+        """Chi tiết của các tin có thật; mã lạ và tin đăng lại bị bỏ qua."""
+        return read_details(self._connection, ids)
+
+    def related(self, listing_id: int, limit: int = 6) -> RelatedListings:
+        """Tin liên quan theo đồ thị; `degraded` nói rõ khi Neo4j đang tắt."""
+        return self._with_graph(
+            lambda graph: RelatedListings(find_related(graph, self._connection, listing_id, limit)),
+            RelatedListings((), ("graph",)),
+        )
+
+    def picture(self, listing_id: int) -> GraphPicture:
+        """Đồ thị quanh một tin, để vẽ."""
+        return self._with_graph(
+            lambda graph: draw(graph, self._connection, listing_id),
+            GraphPicture((), (), ("graph",)),
+        )
+
+    def _with_graph[T](self, action: Callable[[GraphSearch], T], fallback: T) -> T:
+        if self._graph is None:
+            return fallback
+        try:
+            self._graph.check()
+            return action(self._graph)
+        except GraphError as error:
+            logger.warning("Bỏ phần đồ thị: %s", error)
+            return fallback
 
     def _ranked(self, level, words, vector, linked, conditions) -> list[tuple[FoundListing, float]]:
         branches = [

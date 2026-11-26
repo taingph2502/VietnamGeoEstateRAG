@@ -1,5 +1,5 @@
 # Dịch vụ dữ liệu cho máy cá nhân. Không đặt `restart` để Docker không tự bật lại khi mở máy.
-# `api` và `web` được thêm khi có mã nguồn tương ứng (giai đoạn 5 và 6).
+# `web` được thêm khi có mã nguồn (giai đoạn 6).
 name: geoestate
 
 services:
@@ -52,6 +52,43 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # Không nhận khóa AI từ .env: người dùng gửi khóa của họ theo từng yêu cầu.
+  api:
+    build: .
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?Chép .env.example thành .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Chép .env.example thành .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Chép .env.example thành .env}
+      NEO4J_HOST: neo4j
+      NEO4J_PORT: 7687
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Chép .env.example thành .env}
+      EMBEDDING_HOST: ollama
+      EMBEDDING_PORT: 11434
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen3-embedding:0.6b}
+      EMBEDDING_THREADS: ${EMBEDDING_THREADS:-4}
+      EMBEDDING_GPU: ${EMBEDDING_GPU:-false}
+      DATA_DIR: /app/data
+    ports:
+      - "127.0.0.1:58000:8000"
+    volumes:
+      - ./data/reference:/app/data/reference:ro
+    # Chỉ PostgreSQL là bắt buộc; hai dịch vụ kia tắt thì API báo rõ phần bị thiếu.
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:

@@ -49,6 +49,10 @@ class Linked(Condition):
     km: float | None = None
 
     @property
+    def subject(self):
+        return f"entity:{self.entity}"
+
+    @property
     def _is_far(self) -> bool:
         return self.strength is Strength.EXCLUDED and self.km is not None
 
@@ -136,11 +140,24 @@ class GraphSearch:
         Raises:
             GraphError: Không đọc được đồ thị.
         """
-        if not self._run("MATCH (b:Build {build: $build}) RETURN b.build AS build"):
-            raise GraphError("Neo4j chưa có bản dữ liệu đang dùng, cần chạy `geoestate data build`")
+        self.check()
         return tuple(self._condition(mention) for mention in mentions)
 
-    def _run(self, query: str, **parameters) -> list[neo4j.Record]:
+    def check(self) -> None:
+        """Báo lỗi nếu Neo4j đang tắt hoặc giữ bản dữ liệu khác PostgreSQL."""
+        try:
+            # `execute_query` luôn thử lại ít nhất một lần; `session.run` thì không, nên khi Neo4j
+            # tắt người dùng chỉ chờ một lần kết nối.
+            with self._driver.session(default_access_mode=neo4j.READ_ACCESS) as session:
+                build = session.run("MATCH (b:Build {build: $build}) RETURN b", build=self._build)
+                is_loaded = build.single() is not None
+        except (DriverError, Neo4jError) as error:
+            raise GraphError(f"Không đọc được Neo4j: {error}") from error
+        if not is_loaded:
+            raise GraphError("Neo4j chưa có bản dữ liệu đang dùng, cần chạy `geoestate data build`")
+
+    def read(self, query: str, **parameters) -> list[neo4j.Record]:
+        """Chạy truy vấn chỉ đọc; `$build` là bản dữ liệu đang dùng."""
         try:
             return self._driver.execute_query(
                 query, build=self._build, routing_=neo4j.RoutingControl.READ, **parameters
@@ -166,7 +183,7 @@ class GraphSearch:
         belongs = f"Thuộc dự án {entity.label}" if is_project else f"Trên đường {entity.label}"
         members = {
             row["listing"]: Link(belongs)
-            for row in self._run(_MEMBERS % names, ids=list(entity.ids))
+            for row in self.read(_MEMBERS % names, ids=list(entity.ids))
         }
         match mention.relation:
             case Relation.IN:
@@ -174,11 +191,11 @@ class GraphSearch:
             case Relation.SAME_WARD:
                 links = {
                     row["listing"]: Link(f"Cùng {row['ward']} với {what} {entity.label}")
-                    for row in self._run(_SAME_WARD % names, ids=list(entity.ids))
+                    for row in self.read(_SAME_WARD % names, ids=list(entity.ids))
                 }
                 return Linked(text=f"Cùng phường với {what} {entity.label}", links=links, **options)
         links = {}
-        for row in self._run(_SHARED_AMENITIES % names, ids=list(entity.ids)):
+        for row in self.read(_SHARED_AMENITIES % names, ids=list(entity.ids)):
             shared, total = row["shared"], row["total"]
             text = f"Chung {shared}/{total} tiện ích lân cận với {what} {entity.label}"
             links[row["listing"]] = Link(text, shared / total)
@@ -196,7 +213,7 @@ class GraphSearch:
         ).fetchall()
         driving = {
             (row["listing"], row["amenity"]): row["driving_km"]
-            for row in self._run(_AMENITY_LINKS, ids=ids)
+            for row in self.read(_AMENITY_LINKS, ids=ids)
         }
         links = {}
         for listing_id, latitude, longitude in self._connection.execute(

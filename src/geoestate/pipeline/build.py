@@ -85,7 +85,7 @@ def build(settings: Settings, sample: bool, report: Callable[[str], None] = prin
     # Kết nối trước khi tạo embedding, để không chờ lâu rồi mới biết một dịch vụ đang tắt.
     with (
         psycopg.connect(settings.postgres_dsn, autocommit=True) as connection,
-        open_graph(settings) as driver,
+        open_graph(settings, patient=True) as driver,
     ):
         connection.execute("SELECT 1")
         driver.verify_connectivity()
@@ -110,7 +110,7 @@ def build(settings: Settings, sample: bool, report: Callable[[str], None] = prin
     )
     with (
         psycopg.connect(settings.postgres_dsn, autocommit=True) as connection,
-        open_graph(settings) as driver,
+        open_graph(settings, patient=True) as driver,
     ):
         load(connection, data)
         report("Đã nạp PostgreSQL.")

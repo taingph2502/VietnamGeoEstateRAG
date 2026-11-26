@@ -27,6 +27,10 @@ class Strength(StrEnum):
     EXCLUDED = "excluded"  # Lọc bỏ
 
 
+def exclusion_key(subject: str, strength: Strength) -> str:
+    return f"not:{subject}" if strength is Strength.EXCLUDED else subject
+
+
 def lower_first(text: str) -> str:
     return text[:1].lower() + text[1:]
 
@@ -50,6 +54,16 @@ class Condition(ABC):
     @abstractmethod
     def matches(self, listing: FoundListing) -> bool:
         """Cùng ý nghĩa với `sql`."""
+
+    @property
+    @abstractmethod
+    def subject(self) -> str:
+        """Hai điều kiện cùng chủ đề thì mâu thuẫn hoặc thay thế nhau."""
+
+    @property
+    def key(self) -> str:
+        """Tên cố định của điều kiện trong một câu hỏi, để người dùng bỏ đúng điều kiện đó."""
+        return exclusion_key(self.subject, self.strength)
 
     def satisfied_by(self, listing: FoundListing) -> bool:
         """Tin đúng ý người dùng, kể cả khi điều kiện là loại trừ."""
@@ -100,6 +114,10 @@ class InRange(Condition):
     def __post_init__(self):
         if self.field not in _FIELDS:
             raise ValueError(f"Trường không hỗ trợ: {self.field}")
+
+    @property
+    def subject(self):
+        return self.field
 
     def sql(self):
         parts, parameters = [], []
@@ -191,6 +209,10 @@ class OneOf(Condition):
         if unknown:
             raise ValueError(f"Mã ngoài danh mục {self.field}: {unknown}")
 
+    @property
+    def subject(self):
+        return self.field
+
     def sql(self):
         return f"l.{self.field} = ANY(%s)", [list(self.codes)]
 
@@ -220,6 +242,10 @@ class InPlaces(Condition):
     ward_ids: tuple[str, ...] = ()
     former_areas: tuple[str, ...] = ()
 
+    @property
+    def subject(self):
+        return "places"
+
     def sql(self):
         return "(l.ward_id = ANY(%s) OR f.name = ANY(%s))", [
             list(self.ward_ids),
@@ -247,6 +273,10 @@ class Near(Condition):
 
     category: str
     km: float
+
+    @property
+    def subject(self):
+        return f"near:{self.category}"
 
     def sql(self):
         return (
@@ -312,6 +342,10 @@ class HasFeature(Condition):
         if self.code not in FEATURES:
             raise ValueError(f"Tiện nghi ngoài danh mục: {self.code}")
 
+    @property
+    def subject(self):
+        return f"feature:{self.code}"
+
     def sql(self):
         return "l.features @> ARRAY[%s]", [self.code]
 
@@ -338,6 +372,10 @@ class BelongsTo(Condition):
     def __post_init__(self):
         if self.field not in ("project_id", "street_id"):
             raise ValueError(f"Trường không hỗ trợ: {self.field}")
+
+    @property
+    def subject(self):
+        return f"entity:{self.name}"
 
     def sql(self):
         return f"l.{self.field} = ANY(%s)", [list(self.ids)]

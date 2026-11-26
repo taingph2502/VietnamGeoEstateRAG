@@ -11,7 +11,7 @@ import psycopg
 from geoestate.domain.catalog import AMENITY_CATEGORIES, FEATURES, PROPERTY_TYPES
 from geoestate.domain.places import PlaceDirectory
 from geoestate.domain.text import PhraseIndex, fold, split_words
-from geoestate.search.conditions import Strength
+from geoestate.search.conditions import Strength, exclusion_key
 
 
 class EntityKind(StrEnum):
@@ -55,6 +55,11 @@ class Mention:
     strength: Strength = Strength.PREFERRED
     km: float | None = None
     locked: bool = False
+
+    @property
+    def key(self) -> str:
+        """Trùng `Condition.key` của điều kiện sinh ra từ thực thể này."""
+        return exclusion_key(f"entity:{self.entity.label}", self.strength)
 
 
 @dataclass(frozen=True)

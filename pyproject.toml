@@ -5,10 +5,12 @@ description = "Tìm kiếm và tư vấn bất động sản TP.HCM bằng tiế
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi>=0.115",
     "httpx>=0.28",
     "neo4j>=5.28",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.7",
+    "uvicorn>=0.34",
 ]
 
 [project.scripts]
@@ -31,3 +33,4 @@ select = ["B", "E", "F", "I", "N", "SIM", "UP"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib"
+pythonpath = ["."]

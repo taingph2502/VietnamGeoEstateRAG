@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     embedding_threads: int = 4
     embedding_gpu: bool = False
 
+    # Chỉ cho lệnh `geoestate chat`. API luôn dùng khóa người dùng gửi kèm yêu cầu.
+    llm_provider: str = "gemini"
+    llm_model: str = ""
+    llm_api_key: SecretStr = SecretStr("")
+
     data_dir: Path = Path("data")
     data_date: date = date(2026, 10, 4)
 
