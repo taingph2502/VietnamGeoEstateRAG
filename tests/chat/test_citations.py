@@ -41,6 +41,13 @@ def test_what_was_cited_and_dropped_is_remembered():
     assert citations.dropped == [11111111]
 
 
+def test_a_number_the_user_typed_can_be_repeated_but_not_cited():
+    citations = CitationFilter(KNOWN, asked={99999999})
+    text = citations.feed("Không thấy tin 99999999, [tin:99999999] ") + citations.flush()
+    assert text == "Không thấy tin 99999999, 99999999 "
+    assert (citations.cited, citations.dropped) == ([], [])
+
+
 def test_text_flows_word_by_word():
     citations = CitationFilter(KNOWN)
     assert citations.feed("Có ba ") == "Có ba "

@@ -26,13 +26,14 @@ class Provider:
     options: Mapping[str, object] = field(default_factory=dict)
 
 
-# Kiểm tra model trong tài liệu từng nhà cung cấp ngày 26/12/2026. Danh sách cố định, không nhận URL
-# tùy ý, để server không bị dùng làm trung gian gửi yêu cầu tới nơi khác.
+# Model mặc định ưu tiên loại rẻ, vì người dùng trả tiền bằng khóa của họ; xem tài liệu từng nhà
+# cung cấp ngày 26/12/2026. Danh sách cố định, không nhận URL tùy ý, để server không bị dùng làm
+# trung gian gửi yêu cầu tới nơi khác.
 PROVIDERS = {
     "gemini": Provider(
         "Google Gemini",
         "https://generativelanguage.googleapis.com/v1beta/openai",
-        "gemini-helium",
+        "gemini-3.5-flash-lite",
         "https://aistudio.google.com/apikey",
     ),
     "openai": Provider(

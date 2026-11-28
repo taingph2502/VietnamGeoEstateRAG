@@ -21,9 +21,14 @@ class CitationFilter:
     chèn liên kết lạ.
     """
 
-    def __init__(self, known: Collection[int]):
-        """`known` được đọc lại mỗi lần, nên thêm mã vào đó thì có hiệu lực ngay."""
+    def __init__(self, known: Collection[int], asked: Collection[int] = ()):
+        """`known` được đọc lại mỗi lần, nên thêm mã vào đó thì có hiệu lực ngay.
+
+        `asked` là các số người dùng tự gõ. Nhắc lại chúng ("không tìm thấy tin 99999999") không
+        phải là bịa, nhưng chỉ được viết thành chữ thường, không thành trích dẫn.
+        """
         self._known = known
+        self._asked = asked
         self._pending = ""
         self.cited: list[int] = []
         self.dropped: list[int] = []
@@ -55,9 +60,11 @@ class CitationFilter:
         kept = []
         for number in numbers:
             if number in self._known:
-                kept.append(number)
+                kept.append(f"[tin:{number}]")
                 if number not in self.cited:
                     self.cited.append(number)
+            elif number in self._asked:
+                kept.append(str(number))
             else:
                 self.dropped.append(number)
-        return " ".join(f"[tin:{number}]" for number in kept)
+        return " ".join(kept)

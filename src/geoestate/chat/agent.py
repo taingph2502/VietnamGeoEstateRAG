@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -19,6 +20,7 @@ MAX_TURNS = 3
 _MAX_CALLS = 3  # Số công cụ tối đa trong một lượt
 _HISTORY = 12  # Số tin nhắn gần nhất gửi cho LLM
 MAX_DISPLAYED = 20
+_ID = re.compile(r"(?<!\d)\d{8}(?!\d)", re.ASCII)
 
 _PROMPT = """\
 Bạn là trợ lý tìm mua bất động sản tại TP.HCM (địa giới sau sáp nhập, gồm cả Bình Dương và \
@@ -123,7 +125,8 @@ def reply(
     try:
         shown = service.details(list(displayed)[:MAX_DISPLAYED])
         known = set(shown)
-        citations = CitationFilter(known)
+        asked = {int(n) for m in history if m.role == "user" for n in _ID.findall(m.content)}
+        citations = CitationFilter(known, asked)
         messages = _opening(
             history, [tools.summary(d.listing) for d in shown.values()], service.data_date
         )

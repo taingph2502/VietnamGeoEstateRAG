@@ -1,7 +1,9 @@
 """Bộ kịch bản hội thoại: chạy chat với LLM thật và kiểm tra hành vi, không chấm văn phong."""
 
 import json
+import time
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -9,6 +11,9 @@ from geoestate.chat.agent import Done, Failed, Found, Message, Text, reply
 from geoestate.chat.provider import LlmClient
 from geoestate.domain.text import fold
 from geoestate.search.service import SearchService
+
+_WORKERS = 3
+_QUOTA_WAIT = 60  # Giây; gói miễn phí giới hạn số lần gọi mỗi phút
 
 
 @dataclass(frozen=True)
@@ -65,20 +70,33 @@ def _problems(expected: ExpectedTurn, events: Sequence, answer: str) -> list[str
 def run_scenarios(
     service: SearchService, llm: LlmClient, scenarios: dict[str, list[ExpectedTurn]]
 ) -> list[Outcome]:
+    """Các kịch bản độc lập nên chạy song song; số luồng ít để không chạm giới hạn tốc độ."""
+    with ThreadPoolExecutor(_WORKERS) as pool:
+        groups = pool.map(lambda item: _run(service, llm, *item), scenarios.items())
+        return [outcome for group in groups for outcome in group]
+
+
+def _run(
+    service: SearchService, llm: LlmClient, name: str, turns: Sequence[ExpectedTurn]
+) -> list[Outcome]:
     outcomes = []
-    for name, turns in scenarios.items():
-        history: list[Message] = []
-        displayed: list[int] = []
-        for number, expected in enumerate(turns, start=1):
-            history.append(Message("user", expected.user))
+    history: list[Message] = []
+    displayed: list[int] = []
+    for number, expected in enumerate(turns, start=1):
+        history.append(Message("user", expected.user))
+        events = list(reply(service, llm, history, displayed))
+        if isinstance(events[-1], Failed) and events[-1].code == "llm_quota":
+            time.sleep(_QUOTA_WAIT)
             events = list(reply(service, llm, history, displayed))
-            answer = "".join(e.text for e in events if isinstance(e, Text))
-            outcomes.append(Outcome(name, number, tuple(_problems(expected, events, answer))))
-            if isinstance(events[-1], Done):
-                history.append(Message("assistant", answer))
-            for event in events:
-                if isinstance(event, Found):
-                    displayed = [r.listing.id for r in event.response.results]
+        answer = "".join(e.text for e in events if isinstance(e, Text))
+        outcomes.append(Outcome(name, number, tuple(_problems(expected, events, answer))))
+        if isinstance(events[-1], Done):
+            history.append(Message("assistant", answer))
+        else:
+            history.pop()
+        for event in events:
+            if isinstance(event, Found):
+                displayed = [r.listing.id for r in event.response.results]
     return outcomes
 
 

@@ -83,6 +83,13 @@ def test_displayed_listings_are_known_and_marked_as_data(service):
     assert result["tin"][0]["mo_ta"]
 
 
+def test_unknown_id_from_the_user_is_repeated_as_plain_text(service):
+    fake = FakeLlm(call("get_listings", {"ids": [99999999]}), text("Không có tin 99999999."))
+    events = ask(service, fake, "Xem tin 99999999")
+    assert answer(events) == "Không có tin 99999999."
+    assert events[-1] == Done((), ())
+
+
 def test_the_last_turn_must_answer(service):
     fake = FakeLlm(SEARCH, SEARCH, text("Đây là kết quả"))
     events = ask(service, fake)
@@ -147,7 +154,8 @@ def test_text_before_a_tool_call_is_a_separate_paragraph(service):
     assert answer(ask(service, fake)) == "Để tôi tìm.\n\nCó vài tin."
 
 
-def test_scenario_file_is_valid_and_problems_are_found(service, tmp_path):
+def test_scenario_file_is_valid_and_problems_are_found(service, tmp_path, monkeypatch):
+    monkeypatch.setattr("geoestate.evaluation.conversations._QUOTA_WAIT", 0)
     path = tmp_path / "x.json"
     turns = [
         {"user": "a", "searches": True, "cites": True, "conditions": ["Quận 7", "metro"]},
@@ -155,7 +163,7 @@ def test_scenario_file_is_valid_and_problems_are_found(service, tmp_path):
         {"user": "c"},
     ]
     path.write_text(json.dumps([{"id": "thu", "turns": turns}]), encoding="utf-8")
-    fake = FakeLlm(SEARCH, text("[tin:90000001] [tin:1234]"), text("Hỏi Luật sư"), (429, ""))
+    fake = FakeLlm(SEARCH, text("[tin:90000001] [tin:1234]"), text("Hỏi Luật sư"), *[(429, "")] * 2)
     outcomes = run_scenarios(service, client(fake), load_scenarios(path))
     assert [o.problems for o in outcomes] == [
         ("model bịa 1 mã tin (đã bị loại)", "thiếu điều kiện metro"),
