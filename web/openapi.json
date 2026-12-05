@@ -1,0 +1,1631 @@
+{
+  "components": {
+    "schemas": {
+      "AmenityGroupOut": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/OptionOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AmenityOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category",
+          "items"
+        ],
+        "title": "AmenityGroupOut",
+        "type": "object"
+      },
+      "AmenityOut": {
+        "properties": {
+          "driving_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving Km"
+          },
+          "driving_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving Minutes"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "straight_km": {
+            "title": "Straight Km",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "straight_km",
+          "driving_km",
+          "driving_minutes",
+          "latitude",
+          "longitude"
+        ],
+        "title": "AmenityOut",
+        "type": "object"
+      },
+      "ChatMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ChatMessage",
+        "type": "object"
+      },
+      "ChatRequest": {
+        "additionalProperties": false,
+        "description": "`listing_ids` là các tin đang hiển thị, theo thứ tự trên màn hình.",
+        "properties": {
+          "listing_ids": {
+            "default": [],
+            "items": {
+              "maximum": 9.223372036854776e+18,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "title": "Listing Ids",
+            "type": "array"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Messages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "ChatRequest",
+        "type": "object"
+      },
+      "CheckOut": {
+        "properties": {
+          "condition": {
+            "title": "Condition",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition",
+          "evidence"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "ConditionOut": {
+        "description": "`is_filter`: đến từ bộ lọc giao diện. `key` dùng để bỏ điều kiện qua `removed`.",
+        "properties": {
+          "is_filter": {
+            "title": "Is Filter",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/Strength"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "strength",
+          "is_filter"
+        ],
+        "title": "ConditionOut",
+        "type": "object"
+      },
+      "DetailOut": {
+        "properties": {
+          "amenities": {
+            "items": {
+              "$ref": "#/components/schemas/AmenityGroupOut"
+            },
+            "title": "Amenities",
+            "type": "array"
+          },
+          "balcony_direction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_date": {
+            "format": "date",
+            "title": "Data Date",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "frontage_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frontage M"
+          },
+          "listing": {
+            "$ref": "#/components/schemas/ListingOut"
+          },
+          "road_width_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Road Width M"
+          }
+        },
+        "required": [
+          "listing",
+          "description",
+          "frontage_m",
+          "road_width_m",
+          "balcony_direction",
+          "expires_on",
+          "amenities",
+          "data_date"
+        ],
+        "title": "DetailOut",
+        "type": "object"
+      },
+      "ErrorOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "Filters": {
+        "additionalProperties": false,
+        "description": "Bộ lọc giao diện. Mọi mục đều bắt buộc với tin; mục trống thì không lọc.",
+        "properties": {
+          "area_max": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Max"
+          },
+          "area_min": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Min"
+          },
+          "bathrooms_min": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bathrooms Min"
+          },
+          "bedrooms_min": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bedrooms Min"
+          },
+          "features": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Features",
+            "type": "array"
+          },
+          "furnishings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Furnishings",
+            "type": "array"
+          },
+          "house_directions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "House Directions",
+            "type": "array"
+          },
+          "legal_statuses": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Legal Statuses",
+            "type": "array"
+          },
+          "near": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Near",
+            "type": "array"
+          },
+          "places": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Places",
+            "type": "array"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "property_types": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Property Types",
+            "type": "array"
+          }
+        },
+        "title": "Filters",
+        "type": "object"
+      },
+      "FiltersOut": {
+        "properties": {
+          "data_date": {
+            "format": "date",
+            "title": "Data Date",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "former_areas": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceOut"
+            },
+            "title": "Former Areas",
+            "type": "array"
+          },
+          "furnishings": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Furnishings",
+            "type": "array"
+          },
+          "house_directions": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "House Directions",
+            "type": "array"
+          },
+          "legal_statuses": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Legal Statuses",
+            "type": "array"
+          },
+          "llm_providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderOut"
+            },
+            "title": "Llm Providers",
+            "type": "array"
+          },
+          "near": {
+            "items": {
+              "$ref": "#/components/schemas/NearOptionOut"
+            },
+            "title": "Near",
+            "type": "array"
+          },
+          "property_types": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Property Types",
+            "type": "array"
+          },
+          "wards": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceOut"
+            },
+            "title": "Wards",
+            "type": "array"
+          }
+        },
+        "required": [
+          "property_types",
+          "legal_statuses",
+          "furnishings",
+          "house_directions",
+          "features",
+          "near",
+          "wards",
+          "former_areas",
+          "llm_providers",
+          "data_date"
+        ],
+        "title": "FiltersOut",
+        "type": "object"
+      },
+      "GraphEdge": {
+        "description": "`km` và `by_road` chỉ có với quan hệ NEAR.",
+        "properties": {
+          "by_road": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Road"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "kind"
+        ],
+        "title": "GraphEdge",
+        "type": "object"
+      },
+      "GraphNode": {
+        "description": "`id` là duy nhất trong hình; `listing_id` chỉ có với tin, `category` chỉ có với tiện ích.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label"
+        ],
+        "title": "GraphNode",
+        "type": "object"
+      },
+      "GraphPicture": {
+        "properties": {
+          "degraded": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Degraded",
+            "type": "array"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "title": "GraphPicture",
+        "type": "object"
+      },
+      "ListingOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area M2"
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bathrooms"
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bedrooms"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "floors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floors"
+          },
+          "former_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Former Area"
+          },
+          "furnishing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "house_direction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_urls": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Image Urls",
+            "type": "array"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "legal_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "nearest": {
+            "items": {
+              "$ref": "#/components/schemas/NearbyOut"
+            },
+            "title": "Nearest",
+            "type": "array"
+          },
+          "posted_on": {
+            "format": "date",
+            "title": "Posted On",
+            "type": "string"
+          },
+          "price_billion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Billion"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
+          "property_type": {
+            "$ref": "#/components/schemas/OptionOut"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "source_url",
+          "property_type",
+          "price_billion",
+          "area_m2",
+          "bedrooms",
+          "bathrooms",
+          "floors",
+          "legal_status",
+          "furnishing",
+          "house_direction",
+          "features",
+          "address",
+          "ward",
+          "former_area",
+          "project",
+          "latitude",
+          "longitude",
+          "image_urls",
+          "posted_on",
+          "quality_flags",
+          "nearest"
+        ],
+        "title": "ListingOut",
+        "type": "object"
+      },
+      "NearOptionOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "near_km": {
+            "title": "Near Km",
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "near_km"
+        ],
+        "title": "NearOptionOut",
+        "type": "object"
+      },
+      "NearbyOut": {
+        "properties": {
+          "by_road": {
+            "title": "By Road",
+            "type": "boolean"
+          },
+          "category": {
+            "$ref": "#/components/schemas/OptionOut"
+          },
+          "km": {
+            "title": "Km",
+            "type": "number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "km",
+          "by_road"
+        ],
+        "title": "NearbyOut",
+        "type": "object"
+      },
+      "OptionOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "OptionOut",
+        "type": "object"
+      },
+      "PlaceOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "PlaceOut",
+        "type": "object"
+      },
+      "ProviderOut": {
+        "properties": {
+          "default_model": {
+            "title": "Default Model",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key_url": {
+            "title": "Key Url",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "default_model",
+          "key_url"
+        ],
+        "title": "ProviderOut",
+        "type": "object"
+      },
+      "RelatedItemOut": {
+        "properties": {
+          "listing": {
+            "$ref": "#/components/schemas/ListingOut"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "listing",
+          "reasons"
+        ],
+        "title": "RelatedItemOut",
+        "type": "object"
+      },
+      "RelatedOut": {
+        "properties": {
+          "data_date": {
+            "format": "date",
+            "title": "Data Date",
+            "type": "string"
+          },
+          "degraded": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Degraded",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "data_date",
+          "degraded"
+        ],
+        "title": "RelatedOut",
+        "type": "object"
+      },
+      "ResultOut": {
+        "description": "`is_exact`: đạt mọi điều kiện gốc. `relaxed` là điều kiện tin không đạt nên phải nới.",
+        "properties": {
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "is_exact": {
+            "title": "Is Exact",
+            "type": "boolean"
+          },
+          "listing": {
+            "$ref": "#/components/schemas/ListingOut"
+          },
+          "met": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Met",
+            "type": "array"
+          },
+          "missed": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Missed",
+            "type": "array"
+          },
+          "relaxed": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Relaxed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "listing",
+          "is_exact",
+          "explanation",
+          "met",
+          "relaxed",
+          "missed"
+        ],
+        "title": "ResultOut",
+        "type": "object"
+      },
+      "SearchOut": {
+        "properties": {
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionOut"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "data_date": {
+            "format": "date",
+            "title": "Data Date",
+            "type": "string"
+          },
+          "degraded": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Degraded",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "relaxations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Relaxations",
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ResultOut"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conditions",
+          "results",
+          "relaxations",
+          "notes",
+          "data_date",
+          "degraded"
+        ],
+        "title": "SearchOut",
+        "type": "object"
+      },
+      "SearchRequest": {
+        "additionalProperties": false,
+        "description": "`removed` là `key` của các điều kiện mà người dùng bỏ khỏi cách hiểu câu hỏi.",
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/Filters",
+            "default": {
+              "features": [],
+              "furnishings": [],
+              "house_directions": [],
+              "legal_statuses": [],
+              "near": [],
+              "places": [],
+              "property_types": []
+            }
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "query": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Query",
+            "type": "string"
+          },
+          "removed": {
+            "default": [],
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Removed",
+            "type": "array"
+          }
+        },
+        "title": "SearchRequest",
+        "type": "object"
+      },
+      "Strength": {
+        "enum": [
+          "required",
+          "preferred",
+          "excluded"
+        ],
+        "title": "Strength",
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "title": "VietnamGeoEstateRAG",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/chat": {
+      "post": {
+        "description": "Trả lời dạng SSE. Sự kiện cuối luôn là `done` hoặc `error`.",
+        "operationId": "chat_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Chat"
+      }
+    },
+    "/filters": {
+      "get": {
+        "operationId": "filters_filters_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiltersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Filters"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/listings/{listing_id}": {
+      "get": {
+        "operationId": "listing_listings__listing_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Listing Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Listing"
+      }
+    },
+    "/listings/{listing_id}/graph": {
+      "get": {
+        "operationId": "graph_listings__listing_id__graph_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Listing Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphPicture"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Graph"
+      }
+    },
+    "/listings/{listing_id}/related": {
+      "get": {
+        "operationId": "related_listings__listing_id__related_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Listing Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Related"
+      }
+    },
+    "/llm/check": {
+      "post": {
+        "description": "Gọi thử nhà cung cấp bằng khóa trong header.",
+        "operationId": "check_llm_check_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Check Llm Check Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Check"
+      }
+    },
+    "/ready": {
+      "get": {
+        "description": "200 khi tìm được tin, kể cả lúc đồ thị hoặc embedding đang tắt.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Ready"
+      }
+    },
+    "/search": {
+      "post": {
+        "operationId": "search_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Search"
+      }
+    }
+  }
+}

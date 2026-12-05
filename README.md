@@ -2,7 +2,7 @@
 
 Hỏi bằng tiếng Việt, tìm tin rao bán bất động sản tại TP.HCM (địa giới sau sáp nhập) và biết vì sao từng tin phù hợp.
 
-Dự án cá nhân, đang xây dựng. Thiết kế và tiến độ dự kiến nằm trong [SPEC.md](SPEC.md). Hiện có pipeline dữ liệu, tìm kiếm bằng toàn văn, vector và đồ thị, lệnh đánh giá, API và chat; chưa có web.
+Dự án cá nhân, đang xây dựng. Thiết kế và tiến độ dự kiến nằm trong [SPEC.md](SPEC.md). Hiện có pipeline dữ liệu, tìm kiếm bằng toàn văn, vector và đồ thị, lệnh đánh giá, API, chat và web.
 
 ## Phát triển
 
@@ -35,6 +35,38 @@ uv run geoestate search "căn hộ khoảng 4 tỷ gần trường học ở Qu�
 ```
 
 Kết quả gồm cách hệ thống hiểu câu hỏi, điều kiện đã nới và lý do chọn từng tin. Câu hỏi có tên dự án, đường hoặc địa điểm ("nhà gần công viên Tao Đàn", "cùng phường với dự án Vista Verde") đi qua đồ thị Neo4j; khi Neo4j tắt, tìm kiếm vẫn chạy và báo rõ phần bị thiếu. Chất lượng được đo bằng `geoestate evaluate`; cách đo và kết quả nằm trong [docs/evaluation.md](docs/evaluation.md).
+
+## Web
+
+```sh
+docker compose up -d --build web   # http://127.0.0.1:53000, bật kèm API
+```
+
+Cần dựng dữ liệu trước. Embedding và đồ thị là hai dịch vụ `ollama` và `neo4j`; tắt chúng thì web vẫn chạy và báo phần bị thiếu.
+
+| Trang | Chức năng |
+|---|---|
+| `/` | Tìm bằng câu hỏi và bộ lọc; bỏ từng điều kiện hệ thống hiểu sai; lý do chọn từng tin |
+| `/tin/[id]` | Chi tiết, khoảng cách tới tiện ích, đồ thị quan hệ, tin liên quan |
+| `/tu-van` | Chat bằng khóa AI của bạn |
+| `/da-luu` | Tin đã lưu và bảng so sánh 2–4 tin |
+
+Trình duyệt chỉ gọi web (Next.js), web gọi API. Tin đã lưu và khóa AI nằm trong `localStorage` của trình duyệt, hội thoại nằm trong `sessionStorage`. Ảnh tải thẳng từ trang nguồn, không lưu bản sao.
+
+Để sửa web, cần Node.js 24 và API đang chạy (`uv run geoestate serve`):
+
+```sh
+cd web
+npm ci
+npm run dev        # http://127.0.0.1:53000
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e   # chạy trên bản build với API giả, không cần dữ liệu hay khóa AI
+```
+
+Đặt `PW_CHANNEL=msedge` hoặc `chrome` để dùng trình duyệt có sẵn thay vì tải Chromium. Khi đổi API, chạy `uv run geoestate openapi` rồi `npm run types`; test báo lỗi nếu quên.
 
 ## API
 

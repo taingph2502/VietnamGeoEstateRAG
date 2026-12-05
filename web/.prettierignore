@@ -1,0 +1,8 @@
+.next
+node_modules
+openapi.json
+lib/schema.d.ts
+package-lock.json
+next-env.d.ts
+test-results
+playwright-report

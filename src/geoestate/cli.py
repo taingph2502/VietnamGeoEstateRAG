@@ -1,6 +1,7 @@
 """Lệnh `geoestate`."""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -64,6 +65,10 @@ def _parser() -> argparse.ArgumentParser:
     serve_command.add_argument("--host", default="127.0.0.1")
     serve_command.add_argument("--port", type=int, default=58000)
     serve_command.set_defaults(run=_serve)
+
+    openapi_command = commands.add_parser("openapi", help="Ghi hợp đồng API cho web")
+    openapi_command.add_argument("--path", type=Path, default=Path("web/openapi.json"))
+    openapi_command.set_defaults(run=_openapi)
 
     chat_command = commands.add_parser("chat", help="Thử chat bằng khóa AI trong .env")
     chat_command.add_argument("question", nargs="?", help="Bỏ trống để trò chuyện nhiều lượt")
@@ -156,6 +161,12 @@ def _judge(arguments: argparse.Namespace, settings: Settings) -> None:
 
 def _serve(arguments: argparse.Namespace, settings: Settings) -> None:
     uvicorn.run(create_app(), host=arguments.host, port=arguments.port)
+
+
+def _openapi(arguments: argparse.Namespace, settings: Settings) -> None:
+    contract = json.dumps(create_app().openapi(), ensure_ascii=False, indent=2, sort_keys=True)
+    arguments.path.write_text(contract + "\n", encoding="utf-8", newline="\n")
+    print(f"Đã ghi {arguments.path}")
 
 
 def _chat(arguments: argparse.Namespace, settings: Settings) -> None:

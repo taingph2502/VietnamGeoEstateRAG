@@ -1,5 +1,4 @@
 # Dịch vụ dữ liệu cho máy cá nhân. Không đặt `restart` để Docker không tự bật lại khi mở máy.
-# `web` được thêm khi có mã nguồn (giai đoạn 6).
 name: geoestate
 
 services:
@@ -75,6 +74,8 @@ services:
       - "127.0.0.1:58000:8000"
     volumes:
       - ./data/reference:/app/data/reference:ro
+    # Tên của container đã tắt được hỏi ra DNS bên ngoài, mặc định chờ 8 giây mới bỏ cuộc.
+    dns_opt: ["timeout:1", "attempts:2"]
     # Chỉ PostgreSQL là bắt buộc; hai dịch vụ kia tắt thì API báo rõ phần bị thiếu.
     depends_on:
       postgres:
@@ -86,6 +87,27 @@ services:
         - /app/.venv/bin/python
         - -c
         - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # Trình duyệt chỉ nói chuyện với web; web chuyển yêu cầu tới API.
+  web:
+    build: web
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:53000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 512m
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - 'fetch("http://127.0.0.1:3000/da-luu").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
       interval: 15s
       timeout: 5s
       retries: 5
