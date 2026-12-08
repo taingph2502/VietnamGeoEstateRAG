@@ -2,31 +2,71 @@
 
 Hỏi bằng tiếng Việt, tìm tin rao bán bất động sản tại TP.HCM (địa giới sau sáp nhập) và biết vì sao từng tin phù hợp.
 
-Dự án cá nhân, đang xây dựng. Thiết kế và tiến độ dự kiến nằm trong [SPEC.md](SPEC.md). Hiện có pipeline dữ liệu, tìm kiếm bằng toàn văn, vector và đồ thị, lệnh đánh giá, API, chat và web.
+Dự án cá nhân cho portfolio, chạy trên máy cá nhân. Dữ liệu thật không nằm trong kho mã; bản chạy thử dùng 24 tin tự viết.
 
-## Phát triển
+![Kết quả tìm kiếm: cách hệ thống hiểu câu hỏi và lý do chọn từng tin](docs/search.png)
 
-Cần [uv](https://docs.astral.sh/uv/) và Docker.
+![Đồ thị quan hệ quanh một tin: tiện ích, đường, phường, quận cũ và tin liên quan](docs/graph.png)
+
+Ảnh chụp từ dữ liệu mẫu.
+
+## Chạy thử
+
+Cần Docker và [uv](https://docs.astral.sh/uv/), khoảng 15 GB ổ đĩa và 4 GB RAM trống cho Docker.
 
 ```sh
 cp .env.example .env
+docker compose up -d --build --wait
+uv run geoestate data build --sample
+```
+
+Mở http://127.0.0.1:53000 và thử "căn hộ 2 phòng ngủ có hồ bơi gần trường học". Lần đầu phải tải image và model embedding (khoảng 640 MB). Trang Tư vấn cần khóa AI của bạn, nhập ngay trên trang.
+
+`data build` thay toàn bộ dữ liệu đang có trong PostgreSQL và Neo4j. Dừng bằng `docker compose stop`; `docker compose down -v` xóa luôn dữ liệu.
+
+| Sự cố | Cách xử lý |
+|---|---|
+| Cổng PostgreSQL, Neo4j hoặc Ollama bị chiếm | Đổi `POSTGRES_PORT`, `NEO4J_PORT`, `EMBEDDING_PORT` trong `.env` |
+| Cổng 53000 hoặc 58000 bị chiếm | Đổi cổng bên trái của `web` hoặc `api` trong `docker-compose.yml` |
+| Web báo cơ sở dữ liệu chưa có dữ liệu | Chạy lại `uv run geoestate data build --sample` |
+| Đổi mật khẩu trong `.env` rồi không kết nối được | Mật khẩu chỉ được đặt khi tạo volume; đặt lại như cũ, hoặc `docker compose down -v` rồi dựng lại |
+
+## Cách hoạt động
+
+```text
+data/raw ──► pipeline ──► PostgreSQL + pgvector ──► Neo4j
+                                  │                   │
+                                  └───── search ──────┘
+                                           │
+                           ┌───────────────┼──────────────┐
+                       evaluation         API ◄───────── chat ──► LLM
+                                           │
+                                          web
+```
+
+- **Hiểu câu hỏi bằng luật, không dùng LLM**, nên cùng câu hỏi luôn cho cùng kết quả và người dùng sửa được từng điều kiện.
+- **Ba nhánh tìm kiếm** (toàn văn, vector, đồ thị) dùng chung bộ lọc, gộp bằng Reciprocal Rank Fusion rồi cộng điểm cho điều kiện mong muốn.
+- **Đo trước khi giữ:** trên 61 câu kiểm tra, thêm đồ thị nâng nDCG@10 từ 0,935 lên 0,976, toàn bộ nhờ 8 câu hỏi quan hệ. Nhãn được tạo tự động và có những giới hạn nêu trong [docs/evaluation.md](docs/evaluation.md).
+- **Chat không dẫn tin bịa:** server bỏ mọi mã tin không có trong kết quả công cụ.
+
+| Tài liệu | Nội dung |
+|---|---|
+| [SPEC.md](SPEC.md) | Đặc tả và phạm vi |
+| [docs/data.md](docs/data.md) | Pipeline, cách xử lý lỗi dữ liệu |
+| [docs/evaluation.md](docs/evaluation.md) | Cách đo, kết quả, kết luận về Neo4j |
+| [docs/security.md](docs/security.md) | Khóa AI, dữ liệu, giới hạn đã biết |
+
+## Phát triển
+
+```sh
 uv sync
 uv run ruff check .
 uv run pytest
 ```
 
-Test cần cơ sở dữ liệu tự bỏ qua khi PostgreSQL hoặc Neo4j không chạy.
+Test cần cơ sở dữ liệu tự bỏ qua khi PostgreSQL hoặc Neo4j không chạy. Chúng dùng database `geoestate_test` và nhãn riêng trong Neo4j, không đụng dữ liệu đang có.
 
-## Dựng dữ liệu
-
-```sh
-docker compose up -d postgres neo4j ollama
-uv run geoestate data build --sample
-```
-
-Lần đầu Ollama tải model embedding (khoảng 640 MB) và chạy bằng CPU; giới hạn số nhân bằng `EMBEDDING_THREADS`. Có GPU NVIDIA thì đặt `EMBEDDING_GPU=true` và bật Ollama bằng `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d ollama`.
-
-Xem [docs/data.md](docs/data.md) để biết dữ liệu được xử lý thế nào.
+Embedding chạy bằng CPU, giới hạn số nhân bằng `EMBEDDING_THREADS`. Có GPU NVIDIA thì đặt `EMBEDDING_GPU=true` và bật Ollama bằng `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d ollama`.
 
 ## Tìm kiếm
 
@@ -38,11 +78,7 @@ Kết quả gồm cách hệ thống hiểu câu hỏi, điều kiện đã nớ
 
 ## Web
 
-```sh
-docker compose up -d --build web   # http://127.0.0.1:53000, bật kèm API
-```
-
-Cần dựng dữ liệu trước. Embedding và đồ thị là hai dịch vụ `ollama` và `neo4j`; tắt chúng thì web vẫn chạy và báo phần bị thiếu.
+Chạy ở http://127.0.0.1:53000. Tắt `ollama` hoặc `neo4j` thì web vẫn chạy và báo phần bị thiếu.
 
 | Trang | Chức năng |
 |---|---|
