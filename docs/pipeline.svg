@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 560" width="1080" height="560" role="img" aria-labelledby="t d" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="t">Pipeline dữ liệu</title><desc id="d">Năm bước clean, locate, amenities, embed, load biến dữ liệu thô thành PostgreSQL rồi Neo4j, kèm số lượng sau mỗi bước.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b1a3a"/></marker></defs>
+<rect width="1080" height="560" rx="10" fill="#fff"/>
+<text x="20" y="38" font-size="14" fill="#4a5878" text-anchor="start" font-weight="700">Đầu vào</text>
+<text x="20" y="168" font-size="14" fill="#4a5878" text-anchor="start" font-weight="700">Bước xử lý</text>
+<text x="20" y="348" font-size="14" fill="#4a5878" text-anchor="start" font-weight="700">Kết quả</text>
+<rect x="20" y="50" width="192" height="72" rx="8" fill="#dbe7ff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="116.0" y="82.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">Tin rao bán</text>
+<text x="116.0" y="102.0" font-size="13" fill="#0b1a3a" text-anchor="middle">3.869 dòng</text>
+<polyline points="116.0,124 116.0,178" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="232" y="50" width="192" height="72" rx="8" fill="#dbe7ff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="328.0" y="73.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">Địa giới</text>
+<text x="328.0" y="93.0" font-size="13" fill="#0b1a3a" text-anchor="middle">168 phường, xã</text>
+<text x="328.0" y="111.0" font-size="13" fill="#0b1a3a" text-anchor="middle">ranh giới, quận cũ</text>
+<polyline points="328.0,124 328.0,178" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="444" y="50" width="192" height="72" rx="8" fill="#dbe7ff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="540.0" y="73.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">Tiện ích và đường đi</text>
+<text x="540.0" y="93.0" font-size="13" fill="#0b1a3a" text-anchor="middle">10.775 tiện ích</text>
+<text x="540.0" y="111.0" font-size="13" fill="#0b1a3a" text-anchor="middle">150.495 tuyến</text>
+<polyline points="540.0,124 540.0,178" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="656" y="50" width="192" height="72" rx="8" fill="#dbe7ff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="752.0" y="82.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">Ollama</text>
+<text x="752.0" y="102.0" font-size="13" fill="#0b1a3a" text-anchor="middle">qwen3-embedding:0.6b</text>
+<polyline points="752.0,124 752.0,178" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="20" y="180" width="192" height="115" rx="8" fill="#1247b8" stroke="#1247b8" stroke-width="1.5"/>
+<text x="116.0" y="215.5" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">1. clean</text>
+<text x="116.0" y="235.5" font-size="13" fill="#fff" text-anchor="middle">Đọc giá, diện tích, phòng</text>
+<text x="116.0" y="253.5" font-size="13" fill="#fff" text-anchor="middle">Xóa số điện thoại</text>
+<text x="116.0" y="271.5" font-size="13" fill="#fff" text-anchor="middle">Đánh dấu tin đăng lại</text>
+<polyline points="213,237 230,237" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="232" y="180" width="192" height="115" rx="8" fill="#1247b8" stroke="#1247b8" stroke-width="1.5"/>
+<text x="328.0" y="215.5" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">2. locate</text>
+<text x="328.0" y="235.5" font-size="13" fill="#fff" text-anchor="middle">Kiểm tra tọa độ</text>
+<text x="328.0" y="253.5" font-size="13" fill="#fff" text-anchor="middle">Xác định phường</text>
+<text x="328.0" y="271.5" font-size="13" fill="#fff" text-anchor="middle">Gom cụm 150 m</text>
+<polyline points="425,237 442,237" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="444" y="180" width="192" height="115" rx="8" fill="#1247b8" stroke="#1247b8" stroke-width="1.5"/>
+<text x="540.0" y="215.5" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">3. amenities</text>
+<text x="540.0" y="235.5" font-size="13" fill="#fff" text-anchor="middle">Tối đa 5 tiện ích gần nhất</text>
+<text x="540.0" y="253.5" font-size="13" fill="#fff" text-anchor="middle">cho mỗi nhóm</text>
+<text x="540.0" y="271.5" font-size="13" fill="#fff" text-anchor="middle">trong 9 nhóm</text>
+<polyline points="637,237 654,237" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="656" y="180" width="192" height="115" rx="8" fill="#1247b8" stroke="#1247b8" stroke-width="1.5"/>
+<text x="752.0" y="215.5" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">4. embed</text>
+<text x="752.0" y="235.5" font-size="13" fill="#fff" text-anchor="middle">Tạo văn bản tìm kiếm</text>
+<text x="752.0" y="253.5" font-size="13" fill="#fff" text-anchor="middle">Vector 1.024 chiều</text>
+<text x="752.0" y="271.5" font-size="13" fill="#fff" text-anchor="middle">Cache theo nội dung</text>
+<polyline points="849,237 866,237" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="868" y="180" width="192" height="115" rx="8" fill="#1247b8" stroke="#1247b8" stroke-width="1.5"/>
+<text x="964.0" y="215.5" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">5. load</text>
+<text x="964.0" y="235.5" font-size="13" fill="#fff" text-anchor="middle">Một transaction</text>
+<text x="964.0" y="253.5" font-size="13" fill="#fff" text-anchor="middle">Đối chiếu số dòng</text>
+<text x="964.0" y="271.5" font-size="13" fill="#fff" text-anchor="middle">rồi nạp Neo4j</text>
+<polyline points="116.0,297 116.0,358" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="20" y="360" width="192" height="80" rx="8" fill="#fff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="116.0" y="387.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">3.857 tin duy nhất</text>
+<text x="116.0" y="407.0" font-size="13" fill="#0b1a3a" text-anchor="middle">121 tin đăng lại</text>
+<text x="116.0" y="425.0" font-size="13" fill="#0b1a3a" text-anchor="middle">0 tin thiếu giá</text>
+<polyline points="328.0,297 328.0,358" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="232" y="360" width="192" height="80" rx="8" fill="#fff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="328.0" y="387.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">Mọi tin có phường</text>
+<text x="328.0" y="407.0" font-size="13" fill="#0b1a3a" text-anchor="middle">113 tọa độ ước lượng</text>
+<text x="328.0" y="425.0" font-size="13" fill="#0b1a3a" text-anchor="middle">20 tin để trống tọa độ</text>
+<polyline points="540.0,297 540.0,358" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="444" y="360" width="192" height="80" rx="8" fill="#fff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="540.0" y="387.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">150.495 liên kết</text>
+<text x="540.0" y="407.0" font-size="13" fill="#0b1a3a" text-anchor="middle">2.140 liên kết dùng</text>
+<text x="540.0" y="425.0" font-size="13" fill="#0b1a3a" text-anchor="middle">đường chim bay</text>
+<polyline points="752.0,297 752.0,358" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="656" y="360" width="192" height="80" rx="8" fill="#fff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="752.0" y="387.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">3.736 vector</text>
+<text x="752.0" y="407.0" font-size="13" fill="#0b1a3a" text-anchor="middle">mỗi tin được tìm kiếm</text>
+<text x="752.0" y="425.0" font-size="13" fill="#0b1a3a" text-anchor="middle">có một vector</text>
+<polyline points="964.0,297 964.0,358" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="868" y="360" width="192" height="80" rx="8" fill="#dbe7ff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="964.0" y="396.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">PostgreSQL</text>
+<text x="964.0" y="416.0" font-size="13" fill="#0b1a3a" text-anchor="middle">nguồn dữ liệu chuẩn</text>
+<polyline points="964.0,442 964.0,466" fill="none" stroke="#0b1a3a" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="868" y="468" width="192" height="72" rx="8" fill="#dbe7ff" stroke="#1247b8" stroke-width="1.5"/>
+<text x="964.0" y="500.0" font-size="15" fill="#0b1a3a" text-anchor="middle" font-weight="700">Neo4j</text>
+<text x="964.0" y="520.0" font-size="13" fill="#0b1a3a" text-anchor="middle">khớp số nút, số cạnh</text>
+<text x="20" y="510" font-size="13" fill="#0b1a3a" text-anchor="start">Hỏng trước khi nạp xong PostgreSQL: dữ liệu cũ còn nguyên.</text>
+<text x="20" y="532" font-size="13" fill="#0b1a3a" text-anchor="start">Neo4j lệch bản với PostgreSQL: nhánh đồ thị tự tắt và báo rõ.</text>
+</svg>

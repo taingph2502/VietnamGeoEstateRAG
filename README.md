@@ -1,18 +1,59 @@
 # VietnamGeoEstateRAG
 
-Hỏi bằng tiếng Việt, tìm tin rao bán bất động sản tại TP.HCM (địa giới sau sáp nhập) và biết vì sao từng tin phù hợp.
+[![Giấy phép: MIT](https://img.shields.io/badge/gi%E1%BA%A5y%20ph%C3%A9p-MIT-1247b8)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-1247b8)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-1247b8)
+![PostgreSQL 16 + pgvector](https://img.shields.io/badge/PostgreSQL%2016-pgvector-1247b8)
+![Neo4j 5](https://img.shields.io/badge/Neo4j-5-1247b8)
 
-Dự án cá nhân cho portfolio, chạy trên máy cá nhân. Dữ liệu thật không nằm trong kho mã; bản chạy thử dùng 24 tin tự viết.
+**Tìm nhà bán tại TP.HCM bằng một câu tiếng Việt, và biết vì sao từng tin được chọn.**
 
-![Kết quả tìm kiếm: cách hệ thống hiểu câu hỏi và lý do chọn từng tin](docs/search.png)
+Người mua nhà nghĩ bằng câu như "căn hộ 2 phòng ngủ khoảng 4 tỷ, gần trường học, không gần chợ", còn các trang rao bán bắt họ chuyển câu đó thành hàng loạt ô lọc. Hệ thống này đọc thẳng câu hỏi, tách nó thành các điều kiện sửa được, rồi tìm bằng ba cách cùng lúc: toàn văn, vector và đồ thị. Mỗi kết quả đi kèm bằng chứng lấy từ dữ liệu. Ai muốn trò chuyện thì có trợ lý AI chạy trên cùng công cụ tìm kiếm đó.
 
-![Đồ thị quan hệ quanh một tin: tiện ích, đường, phường, quận cũ và tin liên quan](docs/graph.png)
+![Trang kết quả: các điều kiện hệ thống hiểu được từ câu hỏi, và lý do chọn từng tin](docs/search.png)
 
-Ảnh chụp từ dữ liệu mẫu.
+*Ảnh chụp với dữ liệu mẫu của dự án.*
+
+**Mục lục:** [Kết quả](#kết-quả) · [Chức năng](#chức-năng) · [Chạy thử](#chạy-thử) · [Cách sử dụng](#cách-sử-dụng) · [Kiến trúc](#kiến-trúc) · [Quy trình xử lý](#quy-trình-xử-lý) · [Đánh giá](#đánh-giá) · [Cấu hình](#cấu-hình) · [Giới hạn](#giới-hạn) · [Phát triển](#phát-triển) · [Giấy phép](#giấy-phép)
+
+## Kết quả
+
+Đo trên 3.736 tin bán thật, với 61 câu hỏi kiểm tra không dùng để chỉnh trọng số:
+
+| Điều đạt được | Số đo |
+|---|---|
+| Trả lời được câu hỏi quan hệ, như "căn hộ gần ga An Phú và Vincom Megamall Thảo Điền" | nDCG@10 tăng từ 0,645 lên **0,955** nhờ nhánh đồ thị (8 câu; mức tăng 0,310, khoảng tin cậy 95%: 0,114 đến 0,520) |
+| Xếp hạng tốt trên toàn bộ câu hỏi | nDCG@10 đạt **0,976**, so với 0,935 khi chưa có đồ thị |
+| Hiểu trọn vẹn câu hỏi mà không cần LLM | **60/61** câu đúng mọi điều kiện |
+| Trả kết quả nhanh trên máy cá nhân | trung vị **141 ms**, p95 229 ms mỗi lần tìm |
+| Trợ lý không dẫn tin bịa | Server chặn mọi mã tin không có trong kết quả công cụ; **12/12** lượt kịch bản đạt với Gemini |
+
+Pipeline cũng sửa các lỗi khiến dữ liệu thô khó dùng:
+
+| Vấn đề trong dữ liệu gốc | Kết quả sau xử lý |
+|---|---|
+| 112 tin không có giá trong bản làm sạch cũ, phần lớn do giá bị đọc nhầm từ tiêu đề | Còn **0**, nhờ đọc giá từ bảng đặc điểm của tin |
+| Tin đăng lại nhiều lần | **121** tin được gộp vào tin đại diện |
+| Tọa độ sai, như 128 tin cùng ghim vào một điểm ở Hà Nội | Mọi tin đều có phường; tọa độ được ước lượng kèm cờ, hoặc để trống |
+
+Nhãn đánh giá được tạo tự động từ dữ liệu, chưa có người dùng thật kiểm chứng. Cách đọc các con số này nằm ở phần [Đánh giá](#đánh-giá).
+
+## Chức năng
+
+| Nhóm | Làm được gì |
+|---|---|
+| **Tìm kiếm** | Hiểu giá, diện tích, số phòng, loại nhà, khu vực mới và cũ, tiện ích, phủ định, tên dự án, đường, ga, trường, công viên |
+| **Giải thích** | Hiện cách hiểu câu hỏi, bằng chứng của từng điều kiện, điều kiện nào đã phải nới |
+| **Chi tiết tin** | Khoảng cách tới 9 nhóm tiện ích, đồ thị quan hệ, tin liên quan kèm lý do |
+| **Tư vấn** | Chat bằng khóa AI của bạn; trợ lý tự tìm và đọc tin, mỗi tin được nhắc tới là một liên kết |
+| **Lưu và so sánh** | So sánh 2 đến 4 tin cạnh nhau, đánh dấu giá thấp nhất và diện tích lớn nhất |
+| **Chịu lỗi** | Neo4j hoặc Ollama tắt thì vẫn tìm được, và giao diện nói rõ phần nào đang thiếu |
+
+![Đồ thị quan hệ quanh một tin: tiện ích gần nhất, đường, phường, quận cũ và các tin liên quan](docs/graph.png)
 
 ## Chạy thử
 
-Cần Docker và [uv](https://docs.astral.sh/uv/), khoảng 15 GB ổ đĩa và 4 GB RAM trống cho Docker.
+Cần [Docker](https://docs.docker.com/get-docker/) và [uv](https://docs.astral.sh/uv/), khoảng 15 GB ổ đĩa và 4 GB RAM trống cho Docker. Không cần GPU hay khóa AI.
 
 ```sh
 cp .env.example .env
@@ -20,41 +61,273 @@ docker compose up -d --build --wait
 uv run geoestate data build --sample
 ```
 
-Mở http://127.0.0.1:53000 và thử "căn hộ 2 phòng ngủ có hồ bơi gần trường học". Lần đầu phải tải image và model embedding (khoảng 640 MB). Trang Tư vấn cần khóa AI của bạn, nhập ngay trên trang.
+Mở <http://127.0.0.1:53000> và thử "căn hộ 2 phòng ngủ có hồ bơi gần trường học". Lần đầu phải tải image và model embedding (khoảng 640 MB).
 
-`data build` thay toàn bộ dữ liệu đang có trong PostgreSQL và Neo4j. Dừng bằng `docker compose stop`; `docker compose down -v` xóa luôn dữ liệu.
+Bản chạy thử có 24 tin tự viết. Dữ liệu thật không nằm trong kho mã, vì đó là nội dung của trang nguồn.
+
+> [!WARNING]
+> `data build` thay toàn bộ dữ liệu đang có trong PostgreSQL và Neo4j của dự án.
+
+Dừng bằng `docker compose stop`. Lệnh `docker compose down -v` xóa luôn dữ liệu.
+
+<details>
+<summary>Xử lý sự cố</summary>
 
 | Sự cố | Cách xử lý |
 |---|---|
 | Cổng PostgreSQL, Neo4j hoặc Ollama bị chiếm | Đổi `POSTGRES_PORT`, `NEO4J_PORT`, `EMBEDDING_PORT` trong `.env` |
 | Cổng 53000 hoặc 58000 bị chiếm | Đổi cổng bên trái của `web` hoặc `api` trong `docker-compose.yml` |
 | Web báo cơ sở dữ liệu chưa có dữ liệu | Chạy lại `uv run geoestate data build --sample` |
-| Đổi mật khẩu trong `.env` rồi không kết nối được | Mật khẩu chỉ được đặt khi tạo volume; đặt lại như cũ, hoặc `docker compose down -v` rồi dựng lại |
+| Đổi mật khẩu trong `.env` rồi không kết nối được | Mật khẩu chỉ được đặt khi tạo volume. Đặt lại như cũ, hoặc `docker compose down -v` rồi dựng lại |
 
-## Cách hoạt động
+</details>
 
-```text
-data/raw ──► pipeline ──► PostgreSQL + pgvector ──► Neo4j
-                                  │                   │
-                                  └───── search ──────┘
-                                           │
-                           ┌───────────────┼──────────────┐
-                       evaluation         API ◄───────── chat ──► LLM
-                                           │
-                                          web
+## Cách sử dụng
+
+### Trên web
+
+| Trang | Việc làm ở đó |
+|---|---|
+| `/` | Gõ câu hỏi, bỏ từng điều kiện bị hiểu sai, thêm bộ lọc |
+| `/tin/[id]` | Xem ảnh, mô tả, tiện ích quanh nhà, đồ thị và tin liên quan |
+| `/tu-van` | Nhập khóa AI rồi trò chuyện về các tin đang hiển thị |
+| `/da-luu` | So sánh các tin đã lưu |
+
+Vài câu hỏi để thử, với dữ liệu mẫu:
+
+| Câu hỏi | Điều hệ thống phải hiểu |
+|---|---|
+| "căn hộ khoảng 5 tỷ, không gần chợ" | "Khoảng" là ±30%, càng gần 5 tỷ càng tốt; "không gần chợ" là loại trừ |
+| "nhà riêng ở Bình Thạnh" | Bình Thạnh vừa là phường mới, vừa là quận cũ: tìm cả hai |
+| "nhà gần dự án Vườn Xanh Mẫu" | Phải đi qua đồ thị: dự án, tiện ích quanh dự án, rồi tới tin khác |
+| "căn hộ cho thuê ở Quận 7" | Nói rõ hệ thống chỉ có tin bán, không trả tin thay thế |
+
+### Bằng dòng lệnh
+
+```console
+$ uv run geoestate search "nhà gần dự án Vườn Xanh Mẫu"
+Hiểu là: Nhà đất; Gần dự án Vườn Xanh Mẫu
+
+1. Giảm 1 tỷ! Biệt thự sân vườn khu nam, có hồ bơi riêng
+   Nhà biệt thự, liền kề, 32 tỷ, 250 m², 5 phòng ngủ, ở Phường Tân Hưng (Quận 7 cũ).
+   Chung 20/20 tiện ích lân cận với dự án Vườn Xanh Mẫu.
+   https://example.com/tin/90000005
 ```
 
-- **Hiểu câu hỏi bằng luật, không dùng LLM**, nên cùng câu hỏi luôn cho cùng kết quả và người dùng sửa được từng điều kiện.
-- **Ba nhánh tìm kiếm** (toàn văn, vector, đồ thị) dùng chung bộ lọc, gộp bằng Reciprocal Rank Fusion rồi cộng điểm cho điều kiện mong muốn.
-- **Đo trước khi giữ:** trên 61 câu kiểm tra, thêm đồ thị nâng nDCG@10 từ 0,935 lên 0,976, toàn bộ nhờ 8 câu hỏi quan hệ. Nhãn được tạo tự động và có những giới hạn nêu trong [docs/evaluation.md](docs/evaluation.md).
-- **Chat không dẫn tin bịa:** server bỏ mọi mã tin không có trong kết quả công cụ.
-
-| Tài liệu | Nội dung |
+| Lệnh `uv run geoestate …` | Công dụng |
 |---|---|
-| [SPEC.md](SPEC.md) | Đặc tả và phạm vi |
-| [docs/data.md](docs/data.md) | Pipeline, cách xử lý lỗi dữ liệu |
-| [docs/evaluation.md](docs/evaluation.md) | Cách đo, kết quả, kết luận về Neo4j |
-| [docs/security.md](docs/security.md) | Khóa AI, dữ liệu, giới hạn đã biết |
+| `data build --sample` | Dựng cơ sở dữ liệu từ dữ liệu mẫu; bỏ `--sample` để dùng `data/raw` |
+| `search "câu hỏi"` | Tìm tin |
+| `chat "câu hỏi"` | Hỏi trợ lý bằng khóa trong `.env`; bỏ trống câu hỏi để trò chuyện nhiều lượt |
+| `evaluate` | Đo chất lượng tìm kiếm trên dữ liệu thật |
+| `serve` | Chạy API ngoài Docker, tài liệu tương tác ở `/docs` |
+
+### Qua API
+
+```sh
+curl http://127.0.0.1:58000/search \
+  -H 'content-type: application/json' \
+  -d '{"query": "căn hộ gần trường học", "filters": {"price_max": 8}, "limit": 5}'
+```
+
+Phản hồi gồm `conditions` (cách hiểu câu hỏi), `results` (tin kèm `met` và `relaxed`, mỗi mục có bằng chứng), `relaxations`, `notes`, `data_date` và `degraded` (thành phần đang tắt).
+
+<details>
+<summary>Danh sách endpoint</summary>
+
+| Endpoint | Công dụng |
+|---|---|
+| `POST /search` | Tìm bằng câu hỏi và bộ lọc; `removed` bỏ điều kiện hệ thống hiểu sai, theo `key` trong phản hồi |
+| `GET /listings/{id}` | Chi tiết tin và tiện ích quanh tin |
+| `GET /listings/{id}/related` | Tin liên quan kèm lý do |
+| `GET /listings/{id}/graph` | Nút và cạnh để vẽ đồ thị quanh tin |
+| `POST /chat` | Chat dạng SSE: `status`, `search`, `text`, rồi `done` hoặc `error` |
+| `POST /llm/check` | Kiểm tra khóa AI, model và khả năng gọi công cụ |
+| `GET /filters` | Danh mục cho bộ lọc, nhà cung cấp AI, ngày dữ liệu |
+| `GET /health`, `GET /ready` | Trạng thái; `ready` nêu thành phần đang tắt |
+
+Khóa AI gửi trong header `X-LLM-Provider`, `X-LLM-Key`, `X-LLM-Model`. Lỗi luôn có dạng `{"code", "message"}`.
+
+</details>
+
+## Kiến trúc
+
+![Kiến trúc: trình duyệt gọi web, web gọi API; API đọc PostgreSQL, Neo4j, Ollama và gọi LLM bằng khóa của người dùng](docs/architecture.svg)
+
+Nét đứt là thành phần không bắt buộc: khi chúng tắt, tìm kiếm vẫn chạy và báo rõ phần bị thiếu.
+
+| Quyết định thiết kế | Lý do |
+|---|---|
+| Hiểu câu hỏi bằng luật, không dùng LLM | Cùng câu hỏi luôn cho cùng kết quả, không tốn phí, và người dùng sửa được từng điều kiện |
+| PostgreSQL là nguồn chuẩn, Neo4j nạp từ đó | Đồ thị hỏng thì dựng lại được, và tìm kiếm từ chối đồ thị lệch bản với PostgreSQL |
+| Lọc trước khi giới hạn số lượng | Tin đúng điều kiện không bị loại chỉ vì đứng sau vị trí 100 |
+| Quét vector chính xác, không dùng HNSW | Vài nghìn tin là đủ nhỏ, và không mất kết quả khi có bộ lọc |
+| Agent tự viết, hai công cụ chỉ đọc | Đủ cho bài toán, dễ kiểm thử, và chỉ dẫn độc hại chèn trong tin không gây ra hành động nào |
+
+## Quy trình xử lý
+
+### Từ dữ liệu thô tới cơ sở dữ liệu
+
+Một lệnh `geoestate data build` chạy cả năm bước. Dừng giữa chừng trước khi nạp xong PostgreSQL thì dữ liệu cũ còn nguyên.
+
+![Pipeline năm bước, từ dữ liệu thô tới PostgreSQL và Neo4j, kèm số lượng sau mỗi bước](docs/pipeline.svg)
+
+Chi tiết từng quyết định xử lý nằm trong [docs/data.md](docs/data.md).
+
+### Từ câu hỏi tới kết quả
+
+![Luồng tìm kiếm: hiểu câu hỏi, lọc, ba nhánh truy xuất, xếp hạng, nới điều kiện và giải thích](docs/search-flow.svg)
+
+Tin đạt mọi điều kiện luôn đứng trước tin đã nới. Loại nhà, số phòng, điều kiện loại trừ và bộ lọc trên giao diện không bao giờ bị nới.
+
+### Từ câu chat tới câu trả lời
+
+```mermaid
+sequenceDiagram
+    actor U as Người dùng
+    participant W as Web
+    participant A as Trợ lý (API)
+    participant L as LLM
+    participant S as Tìm kiếm
+
+    U->>W: "Tìm căn 2 phòng ngủ gần metro, dưới 5 tỷ"
+    W->>A: 12 tin nhắn gần nhất, mã tin đang hiển thị, khóa AI
+    loop Tối đa 3 lượt
+        A->>L: Hội thoại và hai công cụ
+        alt LLM cần dữ liệu
+            L-->>A: Gọi search_listings hoặc get_listings
+            A->>S: Tìm hoặc đọc tin
+            S-->>A: Tin và bằng chứng
+            A-->>W: Danh sách tin mới
+        else LLM trả lời
+            L-->>A: Từng đoạn chữ
+            A->>A: Bỏ mã tin bịa và đường dẫn lạ
+            A-->>W: Chữ hiện dần, mã tin thành liên kết
+        end
+    end
+```
+
+## Đánh giá
+
+Mỗi thành phần tìm kiếm phải chứng minh đóng góp bằng số đo. Luật giữ hay bỏ Neo4j được viết vào [đặc tả](SPEC.md) trước khi chạy phép đo.
+
+### Cách đo
+
+- **195 câu hỏi** thuộc 10 nhóm: 134 câu để phát triển, 61 câu để kiểm tra. Trọng số chỉ được chỉnh trên tập phát triển.
+- **Nhãn tự động** tính thẳng từ bảng tin, không gọi code tìm kiếm, không đọc Neo4j, và chốt trước khi chạy.
+- **Bốn chế độ** chạy trên cùng câu hỏi và cùng bộ lọc, để thấy riêng đóng góp của từng nhánh.
+- **Khoảng tin cậy 95%** bằng bootstrap theo cặp câu hỏi cho mọi so sánh.
+- **Tái lập:** báo cáo ghi mã băm của dữ liệu, của nhãn và phiên bản model. Chạy lại tập phát triển ở phiên bản này cho đúng cùng điểm chất lượng.
+
+### Kết quả trên tập kiểm tra
+
+| Chế độ | nDCG@10, tất cả (61 câu) | nDCG@10, câu quan hệ (8 câu) | MRR@10 | p50 | p95 |
+|---|---:|---:|---:|---:|---:|
+| `text`: toàn văn | 0,925 | 0,638 | 0,975 | 19 ms | 35 ms |
+| `vector`: vector | 0,924 | 0,581 | 0,958 | 123 ms | 138 ms |
+| `hybrid`: toàn văn và vector | 0,935 | 0,645 | 0,971 | 143 ms | 174 ms |
+| **`hybrid_graph`: thêm đồ thị** (mặc định) | **0,976** | **0,955** | **1,000** | 141 ms | 229 ms |
+
+Độ trễ đo trên Ryzen 7 5800H với embedding chạy bằng GPU RTX 3050 Ti, không tính API và web. Chạy embedding bằng CPU sẽ chậm hơn.
+
+### Điều rút ra
+
+| Câu hỏi nghiên cứu | Trả lời | Bằng chứng |
+|---|---|---|
+| Nhánh đồ thị có đáng giữ? | **Có**, cho câu hỏi quan hệ | +0,310 (0,114 đến 0,520); các nhóm khác không đổi |
+| Gộp toàn văn với vector có tốt hơn từng cách? | **Chưa chứng minh được** bằng nhãn tự động | Hơn `text` 0,010 (−0,004 đến 0,026) |
+| Vector có giúp với ý như "yên tĩnh", "thoáng mát"? | **Có dấu hiệu**, khi chấm riêng 16 câu ngữ nghĩa | `hybrid` hơn `text` 0,101 (0,018 đến 0,206) |
+| Có bắt buộc phải là Neo4j? | **Không**, ở quy mô này | Viết lại bằng SQL cho đúng cùng kết quả trên 17 câu phát triển, 24 ms so với 34 ms |
+
+Dòng cuối là kết quả bất lợi cho thiết kế đã chọn, nhưng được giữ lại trong báo cáo: phép đo chứng minh giá trị của **truy vấn quan hệ**, không phải của riêng Neo4j. Neo4j vẫn được dùng vì đã đạt luật đặt trước và còn phục vụ hình đồ thị, tin liên quan.
+
+### Đọc số liệu cho đúng
+
+- Nhãn dùng cùng trường dữ liệu với bộ lọc. Điểm cao cho thấy hệ thống hiểu đúng câu hỏi và lấy đúng dữ liệu, chưa cho thấy người mua hài lòng.
+- Nhãn quan hệ và đồ thị cùng xuất phát từ tọa độ, nên phép đo có lợi cho đồ thị. Nhóm này chỉ có 8 câu kiểm tra, vì vậy khoảng tin cậy rộng.
+- Luật hiểu câu hỏi được viết sau khi đã đọc 150 câu có sẵn, nên tỷ lệ 60/61 có thể cao hơn thực tế với câu hoàn toàn mới.
+- Phần chấm câu ngữ nghĩa do Claude thực hiện, cũng là bên viết hệ thống, nên có thể thiên lệch.
+- 12 lượt kịch bản chat kiểm tra hành vi, không chấm độ hay của lời tư vấn.
+
+Phương pháp đầy đủ: [docs/evaluation.md](docs/evaluation.md). Số liệu gốc: [tập kiểm tra](evaluation/reports/test.md), [tập phát triển](evaluation/reports/dev.md), [chấm bổ sung](evaluation/reports/judgments.md), [kịch bản chat](evaluation/reports/chat.md).
+
+## Cấu hình
+
+Mọi thiết lập nằm trong `.env`, chép từ [.env.example](.env.example). Giá trị mặc định chạy được ngay.
+
+### Model embedding
+
+| Thiết lập | Mặc định | Ghi chú |
+|---|---|---|
+| `EMBEDDING_MODEL` | `qwen3-embedding:0.6b` | Chạy tại chỗ qua Ollama. Dùng chung cho tin và câu hỏi, vector 1.024 chiều. Đổi model thì phải dựng lại dữ liệu, và model mới cũng phải ra 1.024 chiều |
+| `EMBEDDING_GPU` | `false` | `true` để dùng GPU NVIDIA, cần thêm thiết lập bên dưới |
+| `EMBEDDING_THREADS` | `4` | Số nhân CPU dành cho Ollama |
+
+Số liệu đánh giá đo với phiên bản `ac6da0dfba84` của model này.
+
+Để dùng GPU, thêm vào `.env` rồi chạy lại `docker compose up -d`. Với 3.736 tin, ước tính thời gian tạo vector giảm từ 95 phút (CPU, 4 nhân) còn 4 phút (RTX 3050 Ti Laptop):
+
+```ini
+EMBEDDING_GPU=true
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml
+```
+
+### Model chat
+
+Người dùng chọn nhà cung cấp và nhập khóa trên trang Tư vấn; để trống tên model thì dùng mặc định. Danh sách nằm trong [`provider.py`](src/geoestate/chat/provider.py), ưu tiên model rẻ vì phí tính vào khóa của người dùng.
+
+| Nhà cung cấp | Model mặc định | Đã thử với khóa thật |
+|---|---|---|
+| `gemini` (mặc định) | `gemini-3.5-flash-lite` | Có, đạt 12/12 lượt kịch bản |
+| `openai` | `gpt-6-luna`, tắt suy luận để gọi được công cụ | Chưa |
+| `groq` | `openai/gpt-oss-120b` | Chưa |
+| `openrouter` | `openai/gpt-6-luna` | Chưa |
+| `xai` | `grok-4.7` | Chưa |
+
+- Model phải hỗ trợ gọi công cụ. Nút "Kiểm tra và lưu" gọi thử đúng tham số mà chat sẽ dùng.
+- Nhiệt độ và độ dài câu trả lời để theo mặc định của nhà cung cấp.
+- Một câu hỏi có tìm tin tốn khoảng 2.700 token, tức khoảng 0,0015 USD với model Gemini mặc định ở thời điểm đo (12/2026).
+- `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` trong `.env` chỉ dành cho lệnh `geoestate chat`. Web và API không đọc chúng.
+
+### Tìm kiếm và dữ liệu
+
+| Tham số | Giá trị | Nơi đặt |
+|---|---|---|
+| Hằng số RRF, trọng số mong muốn | 60 và 2 | [`rank.py`](src/geoestate/search/rank.py), chọn trên tập phát triển |
+| Số tin mỗi nhánh; ngưỡng bắt đầu nới | 100; dưới 5 tin | [`retrieve.py`](src/geoestate/search/retrieve.py), [`service.py`](src/geoestate/search/service.py) |
+| Ngưỡng "gần" (km đường đi) | Trạm buýt 0,5 · metro, siêu thị, chợ, công viên 1,5 · trường học 2 · đại học, bệnh viện, trung tâm thương mại 3 | [`catalog.py`](src/geoestate/domain/catalog.py) |
+| `DATA_DATE` | `2026-10-04` | `.env`, hiện trên mọi trang có tin |
+| Cổng | web 53000, api 58000, postgres 55432, neo4j 57687, ollama 51434 | `.env` và `docker-compose.yml` |
+
+## Giới hạn
+
+**Phạm vi**
+
+- Chỉ có tin **bán** tại TP.HCM theo địa giới sau sáp nhập. Không có tin cho thuê.
+- Dữ liệu chốt ngày 04/10/2026 và không tự cập nhật. Tin có thể đã bán hoặc đổi giá.
+- Không định giá, không khuyên đầu tư, không thay tư vấn pháp lý.
+
+**Dữ liệu**
+
+- Tiện nghi lấy từ chữ trong tin. Tin không nhắc tới hồ bơi chưa chắc là không có.
+- Khoảng cách tới địa điểm có tên tính theo đường chim bay.
+- Ảnh tải thẳng từ trang nguồn; nguồn gỡ ảnh thì web hiện hình vẽ thay thế.
+
+**Vận hành**
+
+- Dành cho một người dùng trên máy cá nhân: không có đăng nhập, giới hạn tần suất hay HTTPS. Không đưa nguyên trạng lên mạng công khai.
+- Lệnh `evaluate` cần dữ liệu thật nên không chạy lại được từ kho mã này. Người đọc kiểm tra được code tạo nhãn, câu hỏi và báo cáo.
+
+**Hướng cải thiện, chưa làm:** cho người mua thật chấm kết quả, thêm câu hỏi quan hệ để thu hẹp khoảng tin cậy, thử các nhà cung cấp LLM còn lại, cập nhật tin định kỳ.
+
+## Bảo mật và quyền riêng tư
+
+- Khóa AI nằm trong trình duyệt và đi kèm từng yêu cầu. Server chuyển tiếp, không lưu và không ghi log.
+- Tin đăng và câu trả lời của LLM được coi là nội dung không đáng tin: không vẽ HTML, không mở liên kết lạ.
+- Số điện thoại bị xóa khỏi tin; trường liên hệ người đăng không vào hệ thống. Tên người đăng có thể còn trong mô tả.
+
+Chi tiết và các rủi ro còn lại: [docs/security.md](docs/security.md).
 
 ## Phát triển
 
@@ -66,32 +339,10 @@ uv run pytest
 
 Test cần cơ sở dữ liệu tự bỏ qua khi PostgreSQL hoặc Neo4j không chạy. Chúng dùng database `geoestate_test` và nhãn riêng trong Neo4j, không đụng dữ liệu đang có.
 
-Embedding chạy bằng CPU, giới hạn số nhân bằng `EMBEDDING_THREADS`. Có GPU NVIDIA thì đặt `EMBEDDING_GPU=true` và bật Ollama bằng `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d ollama`.
-
-## Tìm kiếm
+Để sửa web, cần Node.js 24 và API đang chạy. Dừng container `web` trước, vì bản phát triển dùng cùng cổng:
 
 ```sh
-uv run geoestate search "căn hộ khoảng 4 tỷ gần trường học ở Quận 7"
-```
-
-Kết quả gồm cách hệ thống hiểu câu hỏi, điều kiện đã nới và lý do chọn từng tin. Câu hỏi có tên dự án, đường hoặc địa điểm ("nhà gần công viên Tao Đàn", "cùng phường với dự án Vista Verde") đi qua đồ thị Neo4j; khi Neo4j tắt, tìm kiếm vẫn chạy và báo rõ phần bị thiếu. Chất lượng được đo bằng `geoestate evaluate`; cách đo và kết quả nằm trong [docs/evaluation.md](docs/evaluation.md).
-
-## Web
-
-Chạy ở http://127.0.0.1:53000. Tắt `ollama` hoặc `neo4j` thì web vẫn chạy và báo phần bị thiếu.
-
-| Trang | Chức năng |
-|---|---|
-| `/` | Tìm bằng câu hỏi và bộ lọc; bỏ từng điều kiện hệ thống hiểu sai; lý do chọn từng tin |
-| `/tin/[id]` | Chi tiết, khoảng cách tới tiện ích, đồ thị quan hệ, tin liên quan |
-| `/tu-van` | Chat bằng khóa AI của bạn |
-| `/da-luu` | Tin đã lưu và bảng so sánh 2–4 tin |
-
-Trình duyệt chỉ gọi web (Next.js), web gọi API. Tin đã lưu và khóa AI nằm trong `localStorage` của trình duyệt, hội thoại nằm trong `sessionStorage`. Ảnh tải thẳng từ trang nguồn, không lưu bản sao.
-
-Để sửa web, cần Node.js 24 và API đang chạy (`uv run geoestate serve`):
-
-```sh
+docker compose stop web
 cd web
 npm ci
 npm run dev        # http://127.0.0.1:53000
@@ -99,49 +350,34 @@ npm run lint
 npm test
 npm run build
 npx playwright install chromium
-npm run test:e2e   # chạy trên bản build với API giả, không cần dữ liệu hay khóa AI
+npm run test:e2e   # bản build với API giả, không cần dữ liệu hay khóa AI
 ```
 
 Đặt `PW_CHANNEL=msedge` hoặc `chrome` để dùng trình duyệt có sẵn thay vì tải Chromium. Khi đổi API, chạy `uv run geoestate openapi` rồi `npm run types`; test báo lỗi nếu quên.
 
-## API
-
-```sh
-uv run geoestate serve         # http://127.0.0.1:58000, tài liệu ở /docs
-docker compose up -d api       # hoặc chạy trong Docker
+```text
+src/geoestate/
+├── domain/       Danh mục, địa danh, chuẩn hóa tiếng Việt
+├── pipeline/     Từ dữ liệu thô tới PostgreSQL và Neo4j
+├── search/       Hiểu câu hỏi, truy xuất, xếp hạng, giải thích
+├── chat/         Trợ lý, nhà cung cấp LLM, lọc mã tin
+├── api/          Endpoint FastAPI
+└── evaluation/   Nhãn, độ đo, báo cáo
+web/              Giao diện Next.js và test trình duyệt
+evaluation/       Câu hỏi, điểm chấm, báo cáo
+data/sample/      24 tin tự viết để chạy thử và test
 ```
 
-| Endpoint | Công dụng |
+| Tài liệu | Nội dung |
 |---|---|
-| `POST /search` | Tìm bằng câu hỏi và bộ lọc; `removed` bỏ điều kiện hệ thống hiểu sai, theo `key` trong phản hồi |
-| `GET /listings/{id}` | Chi tiết tin và tiện ích quanh tin |
-| `GET /listings/{id}/related` | Tin liên quan kèm lý do, từ Neo4j |
-| `GET /listings/{id}/graph` | Nút và cạnh để vẽ đồ thị quanh tin |
-| `POST /chat` | Chat, trả lời dạng SSE: `status`, `search`, `text`, rồi `done` hoặc `error` |
-| `POST /llm/check` | Kiểm tra khóa AI, model và khả năng gọi công cụ |
-| `GET /filters` | Danh mục cho bộ lọc, nhà cung cấp AI, ngày dữ liệu |
-| `GET /health`, `GET /ready` | Trạng thái; `ready` nêu thành phần đang tắt |
+| [SPEC.md](SPEC.md) | Đặc tả, phạm vi, luật đánh giá |
+| [docs/data.md](docs/data.md) | Pipeline và cách xử lý lỗi dữ liệu |
+| [docs/evaluation.md](docs/evaluation.md) | Phương pháp, kết quả, kết luận về Neo4j |
+| [docs/security.md](docs/security.md) | Khóa AI, dữ liệu, rủi ro đã biết |
 
-Lỗi luôn có dạng `{"code", "message"}`. Khi Neo4j hoặc Ollama tắt, phản hồi vẫn có và `degraded` nêu tên phần bị thiếu.
+## Giấy phép
 
-## Chat
+Mã nguồn, tài liệu và tin mẫu dùng giấy phép [MIT](LICENSE). Dữ liệu từ nguồn ngoài giữ giấy phép riêng, liệt kê trong [data/LICENSE.md](data/LICENSE.md):
 
-Trợ lý tự chọn trả lời ngay, tìm tin hoặc đọc chi tiết tin, tối đa 3 lượt gọi LLM mỗi câu. Mã tin trong câu trả lời có dạng `[tin:12345678]`; server bỏ mọi mã không có trong kết quả công cụ và mọi đường dẫn do model viết.
-
-Dùng khóa của bạn từ Gemini, OpenAI, Groq, OpenRouter hoặc xAI, gửi theo từng yêu cầu trong header `X-LLM-Provider`, `X-LLM-Key`, `X-LLM-Model`. Server không lưu và không ghi log khóa. Để thử bằng dòng lệnh, đặt `LLM_PROVIDER` và `LLM_API_KEY` trong `.env` rồi chạy:
-
-```sh
-uv run geoestate chat "căn hộ 2 phòng ngủ ở Bình Thạnh dưới 5 tỷ"
-uv run geoestate chat           # trò chuyện nhiều lượt
-uv run geoestate chat --check   # chạy bộ kịch bản evaluation/conversations.json
-```
-
-## Nguồn dữ liệu tham chiếu
-
-`data/reference/` chứa 168 phường/xã của TP.HCM và ranh giới, tổng hợp từ:
-
-- [provinces.open-api.vn](https://provinces.open-api.vn): danh sách phường/xã mới.
-- [undertheseanlp/address](https://huggingface.co/undertheseanlp/address) (Apache-2.0): ánh xạ phường cũ sang phường mới.
-- [vietnamese-provinces-database](https://github.com/ThangLeQuoc/vietnamese-provinces-database) (MIT): ranh giới.
-
-Tiện ích trong `data/sample/amenities.csv` lấy từ © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). Tin và tuyến đường mẫu do dự án tự viết, không phải tin thật.
+- Tiện ích mẫu: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+- Phường, xã và ranh giới: [provinces.open-api.vn](https://provinces.open-api.vn), [undertheseanlp/address](https://huggingface.co/undertheseanlp/address) (Apache-2.0), [vietnamese-provinces-database](https://github.com/ThangLeQuoc/vietnamese-provinces-database) (MIT).
