@@ -18,17 +18,15 @@ Người mua nhà nghĩ bằng câu như "căn hộ 2 phòng ngủ khoảng 4 t�
 
 ## Kết quả
 
-Đo trên 3.736 tin bán thật, với 61 câu hỏi kiểm tra không dùng để chỉnh trọng số:
+**Tìm kiếm**, đo trên 3.736 tin bán thật. Mẫu câu hỏi nhỏ, nên hãy đọc khoảng tin cậy thay vì chỉ nhìn con số ở giữa:
 
-| Điều đạt được | Số đo |
-|---|---|
-| Trả lời được câu hỏi quan hệ, như "căn hộ gần ga An Phú và Vincom Megamall Thảo Điền" | nDCG@10 tăng từ 0,645 lên **0,955** nhờ nhánh đồ thị (8 câu; mức tăng 0,310, khoảng tin cậy 95%: 0,114 đến 0,520) |
-| Xếp hạng tốt trên toàn bộ câu hỏi | nDCG@10 đạt **0,976**, so với 0,935 khi chưa có đồ thị |
-| Hiểu trọn vẹn câu hỏi mà không cần LLM | **60/61** câu đúng mọi điều kiện |
-| Trả kết quả nhanh trên máy cá nhân | trung vị **141 ms**, p95 229 ms mỗi lần tìm |
-| Trợ lý không dẫn tin bịa | Server chặn mọi mã tin không có trong kết quả công cụ; **12/12** lượt kịch bản đạt với Gemini |
+| Điều đo được | Kết quả | Khoảng tin cậy 95% | Cỡ mẫu |
+|---|---|---|---:|
+| Đồ thị giúp câu hỏi quan hệ, như "căn hộ gần ga An Phú và Vincom Megamall Thảo Điền" | nDCG@10 tăng 0,310, từ 0,645 lên 0,955 | tăng 0,114 đến 0,520 | 8 câu |
+| Hiểu đúng mọi điều kiện trong câu, không dùng LLM | 60/61 câu | 91% đến 99,7% | 61 câu |
+| Thời gian một lần tìm trên máy cá nhân | trung vị 141 ms | – | 61 câu |
 
-Pipeline cũng sửa các lỗi khiến dữ liệu thô khó dùng:
+**Dữ liệu**, đếm trên toàn bộ 3.857 tin:
 
 | Vấn đề trong dữ liệu gốc | Kết quả sau xử lý |
 |---|---|
@@ -247,7 +245,8 @@ Dòng cuối là kết quả bất lợi cho thiết kế đã chọn, nhưng đ
 - Nhãn quan hệ và đồ thị cùng xuất phát từ tọa độ, nên phép đo có lợi cho đồ thị. Nhóm này chỉ có 8 câu kiểm tra, vì vậy khoảng tin cậy rộng.
 - Luật hiểu câu hỏi được viết sau khi đã đọc 150 câu có sẵn, nên tỷ lệ 60/61 có thể cao hơn thực tế với câu hoàn toàn mới.
 - Phần chấm câu ngữ nghĩa do Claude thực hiện, cũng là bên viết hệ thống, nên có thể thiên lệch.
-- 12 lượt kịch bản chat kiểm tra hành vi, không chấm độ hay của lời tư vấn.
+- nDCG chung 0,976 không nên đọc riêng: tìm toàn văn đơn giản đã đạt 0,925, và toàn bộ phần tăng nhờ đồ thị đến từ 8 câu quan hệ.
+- 12/12 lượt kịch bản chat là kiểm tra cơ bản. Với cỡ mẫu này, tỷ lệ đạt thật có thể chỉ khoảng 76%. Kịch bản cũng không chấm độ hay của lời tư vấn.
 
 Phương pháp đầy đủ: [docs/evaluation.md](docs/evaluation.md). Số liệu gốc: [tập kiểm tra](evaluation/reports/test.md), [tập phát triển](evaluation/reports/dev.md), [chấm bổ sung](evaluation/reports/judgments.md), [kịch bản chat](evaluation/reports/chat.md).
 
