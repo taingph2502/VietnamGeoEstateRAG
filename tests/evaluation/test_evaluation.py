@@ -8,7 +8,13 @@ import pytest
 from geoestate.evaluation import judging
 from geoestate.evaluation import labels as labels_module
 from geoestate.evaluation.labels import Corpus, grade
-from geoestate.evaluation.metrics import bootstrap_difference, ndcg, percentile, reciprocal_rank
+from geoestate.evaluation.metrics import (
+    bootstrap_difference,
+    ndcg,
+    percentile,
+    reciprocal_rank,
+    share_interval,
+)
 from geoestate.evaluation.questions import EvaluationError, Question, load_questions
 from geoestate.evaluation.report import Context, _graph_rule, render
 from geoestate.evaluation.run import Evaluation, Outcome, evaluate
@@ -51,6 +57,30 @@ def test_percentile_and_bootstrap():
     mean, low, high = bootstrap_difference([1, 1, 0.5, 1], [0.5, 0, 0.5, 1], samples=500)
     assert mean == 0.375
     assert low <= mean <= high
+
+
+def test_bootstrap_draws_whole_clusters():
+    first, second = [1, 1, 1, 0, 0, 0], [0] * 6
+    _, low, high = bootstrap_difference(first, second, samples=500, clusters=list("aaabbb"))
+    assert (low, high) == (0, 1)
+    _, low, high = bootstrap_difference(first, second, samples=500)
+    assert 0 < low < high < 1
+
+
+def test_share_interval():
+    low, high = share_interval(60, 61)
+    assert (round(low, 3), round(high, 3)) == (0.913, 0.997)
+    assert share_interval(5, 5)[1] == 1
+
+
+def test_extended_question_set():
+    questions = load_questions(QUESTIONS.with_name("extended.json"))
+    assert len(questions) == 300
+    assert sum(bool(q.targets) for q in questions) == 200
+    assert {q.split for q in questions} == {"extended"}
+    assert all(q.wording for q in questions)
+    assert len({q.query for q in questions}) == 300
+    assert not {q.query for q in questions} & {q.query for q in load_questions(QUESTIONS)}
 
 
 def test_question_set():
@@ -122,6 +152,27 @@ def test_report_has_ids_but_no_listing_content(service, corpus, dataset):
     text = render(evaluation, context)
     assert "90000007" in text
     assert not [i.title for i in dataset.listings if i.title in text]
+
+
+def test_extended_report_separates_relation_questions(
+    corpus, dataset, connection, embedder, sample, graph_loaded, graph_driver
+):
+    graph = GraphSearch(graph_driver, connection)
+    service = SearchService(connection, embedder, sample.directory, graph=graph)
+    questions = [
+        question(
+            query="căn hộ Vườn Xanh Mẫu",
+            required={"property_type": ["apartment"]},
+            targets=({"project": "Vườn Xanh Mẫu"},),
+            wording="g:0",
+        ),
+        question(id="U", group="h", query="nhà", required={}, wording="h:0"),
+    ]
+    evaluation = evaluate(questions, corpus, service, list(Mode))
+    context = Context("extended", dataset.data_date, dataset.input_hash, "m", "v", "w")
+    text = render(evaluation, context)
+    assert "| Câu quan hệ | 1 |" in text
+    assert "| Câu khó viết tay | 1 |" in text
 
 
 def test_evaluation_stops_when_a_component_is_off(service, corpus, embedder, monkeypatch):

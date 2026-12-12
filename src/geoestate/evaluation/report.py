@@ -6,7 +6,7 @@ from datetime import date
 from itertools import combinations
 
 from geoestate.evaluation.judging import RELATION_GROUP
-from geoestate.evaluation.metrics import CUTOFF, bootstrap_difference, percentile
+from geoestate.evaluation.metrics import CUTOFF, bootstrap_difference, percentile, share_interval
 from geoestate.evaluation.run import Evaluation, Outcome
 from geoestate.search.service import Mode
 
@@ -20,6 +20,16 @@ _LIMITS = """## Giới hạn
 - Tiện nghi lấy từ chữ trong tin. Tin không nhắc tới chưa chắc là không có.
 - Luật hiểu câu hỏi được viết sau khi đã đọc toàn bộ 150 câu cũ. Độ chính xác phân tích trên các
   câu cũ vì vậy cao hơn so với câu hỏi hoàn toàn mới, kể cả ở tập kiểm tra.
+- Không có người thật kiểm chứng.
+"""
+
+
+_EXTENDED_LIMITS = """## Giới hạn
+
+- Khuôn câu quan hệ và câu khó do Claude soạn, cũng là bên viết hệ thống. Tên địa điểm thì lấy ngẫu
+  nhiên. Câu của người mua thật có thể khác.
+- Nhãn quan hệ tính từ tọa độ, là nguồn mà cạnh `NEAR` của đồ thị cũng dùng, nên có lợi cho đồ thị.
+- Mỗi loại câu chỉ có 5 đến 15 khuôn, nên khoảng tin cậy của từng loại chỉ gần đúng.
 - Không có người thật kiểm chứng.
 """
 
@@ -98,6 +108,57 @@ def _graph_rule(evaluation: Evaluation, groups: Sequence[str]) -> list[str]:
     ]
 
 
+def _by_kind(evaluation: Evaluation, wrong: set[str]) -> list[str]:
+    """Kết quả chính của bộ mở rộng: câu quan hệ và câu khó tách riêng, theo `extended.md`."""
+    old, new = evaluation.outcomes[Mode.HYBRID], evaluation.outcomes[Mode.HYBRID_GRAPH]
+    pairs = [(a, b) for a, b in zip(old, new, strict=True) if a.ndcg is not None]
+    kinds = {
+        "Câu quan hệ": [p for p in pairs if p[0].question.targets],
+        "Câu khó viết tay": [p for p in pairs if not p[0].question.targets],
+    }
+    groups = dict.fromkeys(a.question.group for a, _ in pairs)
+    kinds |= {f"`{g}`": [p for p in pairs if p[0].question.group == g] for g in groups}
+    rows, parsed = [], []
+    for name, chosen in kinds.items():
+        if not chosen:
+            continue
+        mean, low, high = bootstrap_difference(
+            [b.ndcg for _, b in chosen],
+            [a.ndcg for a, _ in chosen],
+            clusters=[a.question.wording for a, _ in chosen],
+        )
+        rows.append(
+            [
+                name,
+                str(len(chosen)),
+                _show(_mean([a.ndcg for a, _ in chosen])),
+                _show(_mean([b.ndcg for _, b in chosen])),
+                _show(mean),
+                f"{_show(low)} đến {_show(high)}",
+            ]
+        )
+        right = sum(a.question.id not in wrong for a, _ in chosen)
+        low, high = share_interval(right, len(chosen))
+        parsed.append(
+            [
+                name,
+                f"{right}/{len(chosen)}",
+                _show(right / len(chosen)),
+                f"{_show(low)} đến {_show(high)}",
+            ]
+        )
+    return [
+        "## Kết quả chính",
+        f"nDCG@{CUTOFF}. Khoảng tin cậy 95% lấy mẫu theo khuôn câu, không theo từng câu.",
+        _table(["Loại câu", "Số câu", "`hybrid`", "`hybrid_graph`", "Chênh", "95%"], rows),
+        "Phân tích đúng mọi điều kiện. Tên địa điểm nhận sai không tính ở đây mà làm giảm nDCG.",
+        _table(["Loại câu", "Đúng", "Tỷ lệ", "95%"], parsed),
+    ]
+
+
+_TITLES = {"dev": "tập phát triển", "test": "tập kiểm tra", "extended": "bộ mở rộng"}
+
+
 def render(evaluation: Evaluation, context: Context) -> str:
     modes = list(evaluation.outcomes)
     first = evaluation.outcomes[modes[0]]
@@ -105,7 +166,7 @@ def render(evaluation: Evaluation, context: Context) -> str:
     wrong = {error.question.id for error in evaluation.parsing_errors}
 
     sections = [
-        f"# Đánh giá tìm kiếm: tập {'phát triển' if context.split == 'dev' else 'kiểm tra'}",
+        f"# Đánh giá tìm kiếm: {_TITLES[context.split]}",
         f"""- Dữ liệu ngày {context.data_date}, mã băm `{context.input_hash[:16]}`
 - Embedding `{context.embedding_model}`, phiên bản `{context.embedding_version}`
 - Trọng số: {context.weights}
@@ -128,6 +189,8 @@ nDCG và MRR{": " + ", ".join(evaluation.without_answer) if evaluation.without_a
         "Tỷ lệ thỏa điều kiện chỉ tính trên các câu có kết quả.",
     ]
 
+    if context.split == "extended":
+        sections += _by_kind(evaluation, wrong)
     if len(modes) > 1:
         rows = []
         for a, b in combinations(modes, 2):
@@ -136,7 +199,12 @@ nDCG và MRR{": " + ", ".join(evaluation.without_answer) if evaluation.without_a
                 for x, y in zip(evaluation.outcomes[a], evaluation.outcomes[b], strict=True)
                 if x.ndcg is not None
             ]
-            mean, low, high = bootstrap_difference(*zip(*pairs, strict=True))
+            clusters = [
+                x.question.wording or x.question.id
+                for x in evaluation.outcomes[a]
+                if x.ndcg is not None
+            ]
+            mean, low, high = bootstrap_difference(*zip(*pairs, strict=True), clusters=clusters)
             rows.append([f"`{b}` − `{a}`", _show(mean), f"{_show(low)} đến {_show(high)}"])
         sections += [
             f"## Chênh lệch nDCG@{CUTOFF}",
@@ -173,7 +241,7 @@ nDCG và MRR{": " + ", ".join(evaluation.without_answer) if evaluation.without_a
             )
         )
     sections += [
-        _LIMITS.strip(),
+        (_EXTENDED_LIMITS if context.split == "extended" else _LIMITS).strip(),
         f"## Mã tin trả về ở chế độ `{modes[-1]}`",
         _table(
             ["Câu", f"nDCG@{CUTOFF}", "Mã tin"],

@@ -18,7 +18,7 @@ from geoestate.evaluation import judging
 from geoestate.evaluation.conversations import load_scenarios, run_scenarios
 from geoestate.evaluation.conversations import render as render_conversations
 from geoestate.evaluation.labels import Corpus
-from geoestate.evaluation.questions import EvaluationError, load_questions
+from geoestate.evaluation.questions import SPLITS, EvaluationError, load_questions
 from geoestate.evaluation.report import Context, render
 from geoestate.evaluation.run import evaluate
 from geoestate.graph import open_graph
@@ -49,7 +49,10 @@ def _parser() -> argparse.ArgumentParser:
 
     evaluate_command = commands.add_parser("evaluate", help="Đo chất lượng tìm kiếm")
     evaluate_command.add_argument(
-        "--split", choices=["dev", "test"], default="dev", help="test chỉ chạy khi chốt mốc"
+        "--split",
+        choices=list(SPLITS),
+        default="dev",
+        help="test và extended chỉ chạy khi chốt mốc",
     )
     evaluate_command.add_argument("--directory", type=Path, default=Path("evaluation"))
     evaluate_command.set_defaults(run=_evaluate)
@@ -110,7 +113,7 @@ def _search(arguments: argparse.Namespace, settings: Settings) -> None:
 
 
 def _evaluate(arguments: argparse.Namespace, settings: Settings) -> None:
-    questions = load_questions(arguments.directory / "queries.json")
+    questions = load_questions(arguments.directory / SPLITS[arguments.split])
     embedder = Embedder(settings)
     weights = Weights()
     with (

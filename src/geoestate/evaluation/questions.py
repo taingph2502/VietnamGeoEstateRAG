@@ -1,4 +1,4 @@
-"""Đọc bộ câu hỏi `evaluation/queries.json`."""
+"""Đọc các bộ câu hỏi trong `evaluation/`."""
 
 import json
 from dataclasses import dataclass, field
@@ -8,6 +8,9 @@ from pathlib import Path
 class EvaluationError(Exception):
     """Không thể đánh giá đúng: bộ câu hỏi sai hoặc thành phần cần đo đang tắt."""
 
+
+# Tập câu hỏi và file chứa nó.
+SPLITS = {"dev": "queries.json", "test": "queries.json", "extended": "extended.json"}
 
 # Khóa hợp lệ của từng phần, để lỗi gõ sai không âm thầm làm mất một điều kiện.
 _KEYS = {
@@ -34,6 +37,7 @@ class Question:
     preferred: dict = field(default_factory=dict)
     excluded: dict = field(default_factory=dict)
     targets: tuple[dict, ...] = ()
+    wording: str = ""  # Các câu cùng khuôn không độc lập với nhau
 
 
 def load_questions(path: Path) -> list[Question]:
@@ -42,7 +46,7 @@ def load_questions(path: Path) -> list[Question]:
         for part, allowed in _KEYS.items():
             if unknown := item.get(part, {}).keys() - allowed:
                 raise EvaluationError(f"{item['id']}: khóa lạ trong {part}: {sorted(unknown)}")
-        if item["split"] not in ("dev", "test"):
+        if item["split"] not in SPLITS:
             raise EvaluationError(f"{item['id']}: split không hợp lệ")
         targets = tuple(item.pop("targets", ()))
         questions.append(Question(**item, targets=targets))

@@ -35,14 +35,42 @@ def percentile(values: Sequence[float], share: float) -> float:
     return ordered[max(0, math.ceil(share * len(ordered)) - 1)]
 
 
+def share_interval(right: int, total: int) -> tuple[float, float]:
+    """Khoảng tin cậy 95% của một tỷ lệ, theo Wilson."""
+    z = 1.96
+    share, spread = right / total, z * z / total
+    middle = (share + spread / 2) / (1 + spread)
+    half = z * math.sqrt(share * (1 - share) / total + spread / (4 * total)) / (1 + spread)
+    return max(0.0, middle - half), min(1.0, middle + half)
+
+
 def bootstrap_difference(
-    first: Sequence[float], second: Sequence[float], samples: int = 10_000, seed: int = 0
+    first: Sequence[float],
+    second: Sequence[float],
+    samples: int = 10_000,
+    seed: int = 0,
+    clusters: Sequence[str] | None = None,
 ) -> tuple[float, float, float]:
-    """Mức chênh trung bình `first - second` theo từng câu hỏi và khoảng tin cậy 95%."""
+    """Mức chênh trung bình `first - second` theo từng câu hỏi và khoảng tin cậy 95%.
+
+    `clusters` là nhóm của từng câu; cả nhóm được lấy mẫu cùng nhau, vì các câu cùng khuôn không
+    độc lập và tính riêng từng câu sẽ cho khoảng tin cậy hẹp quá mức.
+    """
     differences = [a - b for a, b in zip(first, second, strict=True)]
     generator = random.Random(seed)
     size = len(differences)
-    means = sorted(sum(generator.choices(differences, k=size)) / size for _ in range(samples))
+    if clusters is None:
+        means = sorted(sum(generator.choices(differences, k=size)) / size for _ in range(samples))
+    else:
+        grouped: dict[str, list[float]] = {}
+        for cluster, difference in zip(clusters, differences, strict=True):
+            grouped.setdefault(cluster, []).append(difference)
+        sums = [(sum(values), len(values)) for values in grouped.values()]
+        means = []
+        for _ in range(samples):
+            drawn = generator.choices(sums, k=len(sums))
+            means.append(sum(total for total, _ in drawn) / sum(count for _, count in drawn))
+        means.sort()
     return (
         sum(differences) / size,
         means[int(0.025 * samples)],
