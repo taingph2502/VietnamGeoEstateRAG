@@ -125,8 +125,8 @@ _LOCATION_CUE = re.compile(
 )
 # Tên đứng sau các từ này là đường, ga, chợ... chứ không phải khu vực.
 _NOT_A_PLACE_CUE = re.compile(
-    r"\b(?:duong|pho|hem|cau|cho|ga|metro|benh vien|truong|dai hoc|cong vien|sieu thi|san bay"
-    r"|nga tu|nga ba|vong xoay)\s*$"
+    r"\b(?:duong|(?<!nha )pho|hem|cau|cho|ga|metro|benh vien|truong|dai hoc|cong vien"
+    r"|sieu thi|san bay|nga tu|nga ba|vong xoay)\s*$"
 )
 
 _WARD_KINDS = frozenset({PlaceKind.WARD, PlaceKind.FORMER_WARD})

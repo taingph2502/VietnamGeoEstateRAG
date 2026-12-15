@@ -80,12 +80,15 @@ class PhraseHit:
 class PhraseIndex:
     """Tìm các cụm từ đã khai báo trong văn bản tự do, theo ranh giới từ."""
 
-    def __init__(self, phrases: Mapping[str, Iterable[str]]):
+    def __init__(self, phrases: Mapping[str, Iterable[str]], *, within_clause: bool = False):
         """`phrases` ánh xạ mỗi mã tới các cách viết có dấu của nó.
+
+        `within_clause`: cụm không được vắt qua dấu phẩy, vì "gần công viên, Tân Phú" là hai ý.
 
         Raises:
             ValueError: Một cách viết (sau khi bỏ dấu) thuộc về hai mã.
         """
+        self._within_clause = within_clause
         self._phrases: dict[tuple[str, ...], tuple[str, list[tuple[Word, ...]]]] = {}
         for value, spellings in phrases.items():
             for spelling in spellings:
@@ -103,11 +106,16 @@ class PhraseIndex:
         Cụm chỉ có một từ và có dấu ("chợ", "sổ") phải được gõ đủ dấu, vì dạng không dấu
         thường là một từ khác ("cho", "so").
         """
+        text = unicodedata.normalize("NFC", text)
         words = split_words(text)
         found: list[tuple[int, int, str]] = []
         for start in range(len(words)):
             for length in range(1, min(self._longest, len(words) - start) + 1):
                 typed = words[start : start + length]
+                if self._within_clause and re.search(
+                    r"[,;|]", text[typed[0].start : typed[-1].end]
+                ):
+                    break
                 entry = self._phrases.get(tuple(word.folded for word in typed))
                 if entry and any(self._is_hit(typed, variant) for variant in entry[1]):
                     found.append((start, length, entry[0]))

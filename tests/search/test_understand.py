@@ -64,6 +64,14 @@ def find(understanding, kind, **fields):
         ("nhà dưới 5ty5", None, 5.5),
         ("nhà dưới 1 tỷ 8 quận 8", None, 1.8),
         ("nhà dưới bốn tỷ", None, 4),
+        ("nhà từ 4 tỷ tới 4 tỷ 8", 4, 4.8),
+        ("nhà 2 tỷ 8 - 3 tỷ 5", 2.8, 3.5),
+        ("nhà hai chục tới ba chục tỷ", 20, 30),
+        ("nhà mười lăm tỷ trở lại", None, 15),
+        ("nhà dưới 4 tỏi", None, 4),
+        ("nhà hơn tỷ rưỡi", 1.5, None),
+        ("mình có 6 tỷ, muốn mua nhà", None, 6),
+        ("ngân sách 3500 triệu", None, 3.5),
     ],
 )
 def test_price(ask, query, low, high):
@@ -87,6 +95,11 @@ def test_about_price_filters_30_percent_and_scores_closeness(ask):
         ("căn hộ 2-3 phòng ngủ", "bedrooms", 2, 3),
         ("từ 70m2 trở lên", "area_m2", 70, None),
         ("diện tích từ 55m2 đến 75m2", "area_m2", 55, 75),
+        ("căn hộ 70-80m", "area_m2", 70, 80),
+        ("nhà trên 80 mét", "area_m2", 80, None),
+        ("nhà trăm mét vuông trở lên", "area_m2", 100, None),
+        ("căn hộ 2 ngủ", "bedrooms", 2, 2),
+        ("căn hộ một hoặc hai phòng ngủ", "bedrooms", 1, 2),
     ],
 )
 def test_rooms_and_area(ask, query, field, low, high):
@@ -104,6 +117,10 @@ def test_rooms_and_area(ask, query, field, low, high):
         ("căn hộ An Phú Quận 2", ("Phường An Phú cũ (Thành phố Thủ Đức)",)),
         ("nhà đất Phường Tân Sơn Nhì", ("Phường Tân Sơn Nhì",)),
         ("căn hộ khu Phú Mỹ Hưng", ("Phú Mỹ Hưng",)),
+        ("căn hộ quận Bảy", ("Quận 7 cũ",)),
+        ("nhà quận nhất", ("Quận 1 cũ",)),
+        ("nhà phố Bình Tân", ("Phường Bình Tân", "Quận Bình Tân cũ")),
+        ("gần công viên, Tân Phú", ("Phường Tân Phú", "Quận Tân Phú cũ")),
     ],
 )
 def test_places(ask, query, names):
@@ -167,6 +184,54 @@ def test_negation(ask):
     assert find(ask("nhà ngoài Quận 12"), InPlaces)[0].strength is Strength.EXCLUDED
     assert "Quận 12 cũ" in places.names
     assert "Quận Bình Tân cũ" in places.names
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "nhà chê gần chợ",
+        "nhà né chợ ra giùm",
+        "nhà cách xa chợ",
+        "nhà xa chợ",
+        "nha ne cho ra",
+        "nhà sợ gần chợ",
+    ],
+)
+def test_ways_to_avoid_a_place(ask, query):
+    [near] = find(ask(query), Near)
+    assert (near.category, near.strength) == ("market", Strength.EXCLUDED)
+
+
+@pytest.mark.parametrize(
+    "query", ["nhà không quá xa chợ", "nhà không ngại gần chợ", "nhà miễn là gần chợ"]
+)
+def test_not_far_means_near(ask, query):
+    assert find(ask(query), Near)[0].strength is Strength.PREFERRED
+
+
+@pytest.mark.parametrize(
+    ("query", "code"),
+    [
+        ("tìm nhà quận 2, biệt thự thì thôi", "villa"),
+        ("nhà quận 9, khỏi giới thiệu shophouse", "shophouse"),
+        ("nhà Tân Bình, loại nhà mặt phố ra", "street_house"),
+        ("nhà quận 3, đừng mặt tiền", "street_house"),
+        ("nhà quận 3, chung cư không lấy", "apartment"),
+    ],
+)
+def test_ways_to_refuse_a_type(ask, query, code):
+    types = find(ask(query), OneOf, field="property_type")
+    assert [c.codes for c in types if c.strength is Strength.EXCLUDED] == [(code,)]
+    assert {x for c in types if c.strength is Strength.REQUIRED for x in c.codes} == HOUSES
+
+
+def test_indifference_is_not_a_wish(ask):
+    assert not find(ask("căn hộ có hồ bơi hay không cũng được"), HasFeature)
+
+
+@pytest.mark.parametrize("query", ["nhà hẻm 6m", "nhà ngang 20m", "nhà cách trung tâm 500m"])
+def test_lengths_are_not_areas(ask, query):
+    assert not find(ask(query), InRange, field="area_m2")
 
 
 def test_excluded_project_is_not_searched_for(ask):
@@ -241,6 +306,15 @@ def test_remaining_text(ask):
         ("nhà trong bán kính 500m quanh chợ Bến Thành", Relation.NEAR, Strength.REQUIRED, 0.5),
         ("nhà không gần ga Thảo Điền", Relation.NEAR, Strength.EXCLUDED, None),
         ("nhà không gần chợ Bến Thành", Relation.NEAR, Strength.EXCLUDED, None),
+        ("nhà ngay chợ Bến Thành", Relation.NEAR, Strength.PREFERRED, None),
+        ("mình làm việc ở chợ Bến Thành", Relation.NEAR, Strength.PREFERRED, None),
+        ("nhà gần chợ Bến Thành, xa nhất 1 cây số", Relation.NEAR, Strength.REQUIRED, 1),
+        ("từ chợ Bến Thành đổ lại 1km", Relation.NEAR, Strength.REQUIRED, 1),
+        ("nhà quanh khu Vinhomes Grand Park", Relation.NEAR, Strength.PREFERRED, None),
+        ("nhà lân cận dự án Masteri An Phú", Relation.NEAR, Strength.PREFERRED, None),
+        ("đang ở Masteri An Phú, mua thêm gần đây", Relation.NEAR, Strength.PREFERRED, None),
+        ("nhà chung phường với Masteri An Phú", Relation.SAME_WARD, Strength.REQUIRED, None),
+        ("phường của Masteri An Phú còn nhà không", Relation.SAME_WARD, Strength.REQUIRED, None),
     ],
 )
 def test_relations(ask, query, relation, strength, km):
@@ -248,6 +322,30 @@ def test_relations(ask, query, relation, strength, km):
     [mention] = result.mentions
     assert (mention.relation, mention.strength, mention.km) == (relation, strength, km)
     assert ("ben thanh" in result.text) == ("Bến Thành" in query and "không" not in query)
+
+
+def test_longer_name_wins_over_a_project_inside_it(directory):
+    index = EntityIndex(
+        projects=[(1, "Khu đô thị Nam Long")],
+        streets=[(1, "Nguyễn Tri Phương"), (2, "4")],
+        amenities=[
+            ("a", "mall", "Vincom Plus Nam Long Quận 7"),
+            ("b", "hospital", "Bệnh viện Nguyễn Tri Phương"),
+            ("c", "university", "Trường Đại học Luật Thành phố Hồ Chí Minh"),
+            ("d", "hospital", "Trạm y tế"),
+            ("e", "park", "Công viên 2"),
+        ],
+        directory=directory,
+    )
+
+    def ids(text):
+        return [hit.entity.ids for hit in index.find(text)]
+
+    assert ids("nhà ngay Vincom Plus Nam Long Quận 7") == [("a",)]
+    assert ids("nhà 3km từ bệnh viện Nguyễn Tri Phương") == [("b",)]
+    assert ids("nhà gần ĐH Luật") == ids("nhà gần đại học Luật") == [("c",)]
+    assert ids("nhà gần trạm y tế") == []
+    assert ids("nhà gần công viên 2 phòng ngủ") == ids("nhà mặt phố 4 pn") == []
 
 
 def test_place_names_have_short_forms(directory):

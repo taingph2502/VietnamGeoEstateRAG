@@ -15,7 +15,7 @@ from geoestate.domain.catalog import (
     PROPERTY_TYPES,
 )
 from geoestate.domain.places import Place, PlaceDirectory, PlaceHit, PlaceKind
-from geoestate.domain.text import PhraseIndex, fold, split_words
+from geoestate.domain.text import PhraseIndex, split_words
 from geoestate.search.conditions import (
     BelongsTo,
     Condition,
@@ -35,6 +35,7 @@ from geoestate.search.entities import (
     Mention,
     Relation,
 )
+from geoestate.search.wording import DISLIKE, accent_common_words, aligned_fold, standardize
 
 
 @dataclass(frozen=True)
@@ -80,17 +81,41 @@ class _Found:
 # ---------------------------------------------------------------- Mức độ của một điều kiện
 
 _EXCLUDE = re.compile(
-    r"\b(?:khong|tru|ngoai|ngoai tru|loai tru|tranh|dung|chang)"
+    r"(?:\b(?:khong|ko|tru|ngoai|ngoai tru|loai tru|dung|chang)"
+    rf"|(?<!khong )(?<!chang )(?<!{DISLIKE}){DISLIKE}+)"
     r"(?:\s+(?:lay|muon|phai|thich|thuoc|o|gan|sat|canh|co|nam|la|mua|tim|chon|xem|khu|khu vuc"
-    r"|cac|loai|can|nha|du an))*\s*$"
+    r"|cac|loai|can|nha|du an|trong|ben trong|dinh|dinh toi|ung|ua|ham|me|khoai|nhan|chiu"
+    r"|gioi thieu"
+    r"|goi y|dua|hien|ke|ben|ke ben|ngay|cai|may|nhung|mang|quan tam|quan tam den|tinh|bao gom"
+    r"|gom|ra|bat ky|dong vao))*\s*$"
+)
+# "loại nhà mặt phố ra", "biệt thự thì thôi", "shophouse không lấy".
+_DROP_BEFORE = re.compile(r"\b(?:loai|gach|bo)\s*$")
+_DROP_AFTER = re.compile(r"\s*(?:ra|di)\b")
+_CLAUSE_END = r"\s*(?:nhe|nha|a|dau)?\s*(?:$|[,.;|])"
+_EXCLUDE_AFTER = re.compile(
+    rf"\s*thi\s+(?:thoi|mien|bo|loai|{DISLIKE}+|(?:khong|dung)(?:\s+(?:lay|mua|thich|xem|chiu|ham"
+    rf"|muon|nhan|gioi thieu|can xem))?{_CLAUSE_END})"
+    rf"|\s*(?:khong|{DISLIKE}+)\s+(?:lay|mua|thich|nhan|xem|chiu|ham|muon){_CLAUSE_END}"
 )
 _IRRELEVANT = re.compile(
-    r"\bkhong\s+(?:can|nhat thiet|quan trong|yeu cau|bat buoc)(?:\s+(?:phai|co|gan|o|la))*\s*$"
+    r"\bkhong\s+(?:can|nhat thiet|quan trong|yeu cau|bat buoc|doi hoi)"
+    r"(?:\s+(?:phai|co|gan|o|la))*\s*$"
+)
+_IRRELEVANT_AFTER = re.compile(
+    rf"\s*(?:(?:hay|hoac)\s+khong\b(?!\s+(?:gan|co|o)\b)"
+    rf"|(?:thi\s+)?(?:khong|ko)\s+(?:can|quan trong|bat buoc|can thiet|sao){_CLAUSE_END}"
+    r"|(?:thi\s+)?sao cung duoc)"
 )
 _PREFER = re.compile(r"\b(?:uu tien|neu duoc|mong muon|cang)\b[^,.;]*$")
 _MUST = re.compile(r"(?<!khong )\b(?:phai|bat buoc|nhat dinh)\b[^,.;]*$")
 _MUST_AFTER = re.compile(r"^[^,.;]{0,12}\bbat buoc\b")
 _JOINED = re.compile(r"\s*(?:,|/|&|va|hoac|hay|voi)?\s*")
+# "xa chợ" là không muốn gần chợ; "không quá xa chợ" thì ngược lại.
+_FAR = re.compile(
+    r"(?P<negated>\b(?:khong|ko|dung|chang)\s+(?:(?:qua|o|cach|lam|muon|nen|duoc)\s+)*)?"
+    r"\bxa(?:\s+(?:cac|khu|khu vuc|cai|may|nhung|han|hen|khoi|tam))*\s*$"
+)
 
 _IGNORED = object()
 
@@ -98,9 +123,10 @@ _IGNORED = object()
 def _strength(low: str, start: int, end: int, default: Strength):
     """Mức độ của đoạn `low[start:end]`; `_IGNORED` nếu người dùng nói không cần."""
     before = low[:start]
-    if _IRRELEVANT.search(before):
+    if _IRRELEVANT.search(before) or _IRRELEVANT_AFTER.match(low, end):
         return _IGNORED, False
-    if _EXCLUDE.search(before):
+    is_dropped = _DROP_BEFORE.search(before) and _DROP_AFTER.match(low, end)
+    if is_dropped or _EXCLUDE.search(before) or _EXCLUDE_AFTER.match(low, end):
         return Strength.EXCLUDED, False
     if _MUST.search(before) or _MUST_AFTER.search(low[end:]):
         return Strength.REQUIRED, True
@@ -109,40 +135,40 @@ def _strength(low: str, start: int, end: int, default: Strength):
     return default, False
 
 
+def _is_far(before: str) -> bool:
+    match = _FAR.search(before)
+    return match is not None and not match["negated"]
+
+
 # ---------------------------------------------------------------- Số: giá, diện tích, số phòng
 
-_NUMBER = r"(?<![\w.,])(\d+(?:[.,]\d+)?)"
+_NUMBER = r"(?<![\w.,])(?P<{0}>\d+(?:[.,]\d+)?)"
 _UPPER = (
-    r"khong vuot qua|khong qua|khong hon|toi da|duoi|it hon|nho hon|thap hon|re hon|chua toi"
-    r"|chua den|max|<=|<"
+    r"khong vuot qua|khong vuot|khong qua|khong hon|khong toi|khong den|toi da|duoi|it hon|nho hon"
+    r"|thap hon|re hon|chua toi|chua den|nhieu nhat|cao nhat|cung lam|max|<=|<"
 )
-_LOWER = r"khong duoi|it nhat|toi thieu|tren|tu|hon|lon hon|cao hon|min|>=|>"
-_ABOUT = r"tren duoi|khoang|tam|xap xi|quanh|gan|~"
-_FILLER = r"(?:\s+(?:gia|muc|la|khoang|tam|co|den))*"
-_UPPER_AFTER = r"tro xuong|do lai|tro lai|do xuong|quay dau"
+_LOWER = r"khong duoi|it nhat|toi thieu|thap nhat|tren|tu|hon|lon hon|cao hon|min|>=|>"
+_ABOUT = r"tren duoi|loanh quanh|khoang|tam|xap xi|quanh|gan|chung|co|do|~"
+_FILLER = r"(?:\s+(?:gia|muc|la|khoang|tam|co|den|chung))*"
+_UPPER_AFTER = (
+    r"tro xuong|do lai|tro lai|do xuong|quay dau|do ve|la cung|la toi da|la cao nhat|la het(?: co)?"
+)
 _LOWER_AFTER = r"tro len|do len"
+# "mình có 6 tỷ", "ngân sách 3500 triệu": số tiền có trong tay là mức tối đa.
+_BUDGET = re.compile(
+    r"(?:\b(?:ngan sach|tai chinh|kinh phi|von|trong tay|trong tay co|cam|gom duoc|de danh duoc)"
+    r"|\b(?:minh|toi|em|anh|vo chong|ca nha|gia dinh)(?:\s+(?:minh|em|toi|dang|chi|hien|tre))*\s+co"
+    r")(?:\s+(?:minh|em|toi|la|co|duoc|chi|san|dang|von))*\s*:?\s*$"
+)
 
 _PRICE_UNIT = r"(?P<{0}>ty|ti|trieu|tr)(?=\b|\d)(?!\s*/)"
-_AREA_UNIT = r"(?P<{0}>m2|m²|met vuong|mvuong)(?!\w)"
+_AREA_UNIT = r"(?P<{0}>m2|m²|met vuong|m vuong|mvuong|mv|met|m)(?![\w²])"
 _COUNT_UNITS = {
-    "bedrooms": r"(?P<{0}>phong ngu|pn|phong(?!\s*(?:tam|khach|ve sinh|gym|kham|tro|tap)))(?!\w)",
-    "bathrooms": r"(?P<{0}>phong tam|phong ve sinh|nha ve sinh|wc|toilet|nvs)(?!\w)",
+    "bedrooms": r"(?P<{0}>phong ngu|pn|ngu"
+    r"|phong(?!\s*(?:tam|khach|ve sinh|gym|kham|tro|tap)))(?!\w)",
+    "bathrooms": r"(?P<{0}>phong tam|phong ve sinh|nha ve sinh|ve sinh|wc|toilet|nvs)(?!\w)",
     "floors": r"(?P<{0}>tang)(?!\w)",
 }
-_DIGIT_WORDS = {
-    "mot": 1,
-    "hai": 2,
-    "ba": 3,
-    "bon": 4,
-    "nam": 5,
-    "sau": 6,
-    "bay": 7,
-    "tam": 8,
-    "chin": 9,
-}
-_WORD_COUNT = re.compile(
-    rf"(?<!muoi )\b({'|'.join(_DIGIT_WORDS)})(?=\s+(?:phong|pn|wc|toilet|nha ve sinh|ty)\b)"
-)
 
 
 @dataclass(frozen=True)
@@ -154,59 +180,84 @@ class _Range:
     end: int
 
 
-def _ranges(low: str, unit: str, extra: str = "") -> Iterator[_Range]:
+def _ranges(low: str, unit: str, has_tail: bool = False) -> Iterator[_Range]:
     """Các khoảng số mang đơn vị `unit`: "từ 3 đến 5 tỷ", "dưới 4 tỷ", "70m2 trở lên"."""
+    tail = _PRICE_TAIL if has_tail else ""
     between = re.compile(
-        rf"(?:\b(?:{_LOWER}|{_ABOUT})\s*)?{_NUMBER}\s*(?:{unit.format('u1')})?"
-        rf"\s*(?:den|toi|-|–)\s*{_NUMBER}\s*{unit.format('u2')}"
+        rf"(?:\b(?:{_LOWER}|{_ABOUT})\s*)?{_NUMBER.format('n1')}\s*(?:{unit.format('u1')}{tail.format('1')})?"
+        rf"\s*(?:den|toi|-|–|hoac|hay)\s*{_NUMBER.format('n2')}\s*{unit.format('u2')}{tail.format('2')}"
     )
     single = re.compile(
         rf"(?:(?P<upper>(?<!\w)(?:{_UPPER}))|(?P<about>(?<!\w)(?:{_ABOUT}))"
-        rf"|(?P<lower>(?<!\w)(?:{_LOWER})))?{_FILLER}\s*{_NUMBER}\s*{unit.format('u')}{extra}"
+        rf"|(?P<lower>(?<!\w)(?:{_LOWER})))?{_FILLER}\s*{_NUMBER.format('n')}\s*{unit.format('u')}{tail.format('')}"
         rf"(?:\s*(?:(?P<upper_after>{_UPPER_AFTER})|(?P<lower_after>{_LOWER_AFTER}))\b)?"
     )
     taken = []
     for match in between.finditer(low):
-        first, second = _value(match[1]), _value(match[3])
+        first, second = _value(match["n1"]), _value(match["n2"])
         first_unit = match["u1"] or match["u2"]
         a, b = _scale(first, first_unit), _scale(second, match["u2"])
+        if has_tail:
+            a, b = a + _price_tail(match, "1"), b + _price_tail(match, "2")
         if a > b:  # "800 - 1,2 tỷ"
             a = _scale(first, "trieu")
         if a <= b:
             taken.append(range(match.start(), match.end()))
             yield _Range(a, b, None, match.start(), match.end())
     for match in single.finditer(low):
-        if any(match.start(4) in span for span in taken):
+        if any(match.start("n") in span for span in taken):
             continue
-        value = _scale(_value(match[4]), match["u"])
-        if extra:
+        value = _scale(_value(match["n"]), match["u"])
+        if has_tail:
             value += _price_tail(match)
         span = (match.start(), match.end())
         if match["upper"] or match["upper_after"]:
             yield _Range(None, value, None, *span)
         elif (match["lower"] or match["lower_after"]) and not match["about"]:
             yield _Range(value, None, None, *span)
+        elif has_tail and not match["about"] and _BUDGET.search(low[: match.start("n")]):
+            yield _Range(None, value, None, *span)
         else:
             yield _Range(None, None, value, *span)
 
 
 # "5 tỷ 2", "5 tỷ 200 triệu", "5 tỷ rưỡi". Số lẻ chỉ nhận khi sau đó không phải là đơn vị khác.
 _PRICE_TAIL = (
-    r"(?:\s*(?P<half>ruoi)\b|\s*(?P<million>\d{1,3})\s*(?:trieu|tr)\b"
-    r"|\s*(?P<tenth>\d{1,3})(?=\s*(?:$|[,.;|]|tro|do|o|tai|gan|co)))?"
+    r"(?:\s*(?P<half{0}>ruoi)\b|\s*(?P<million{0}>\d{{1,3}})\s*(?:trieu|tr)\b"
+    r"|\s*(?P<tenth{0}>\d{{1,3}})(?=\s*(?:$|[,.;|–-]|(?:tro|do|o|tai|gan|co|den|toi|hoac|hay|quan"
+    r"|la|thoi|quay|cho|khu)\b)))?"
 )
 
 
-def _price_tail(match: re.Match) -> float:
-    if match["u"] not in ("ty", "ti"):
+def _price_tail(match: re.Match, part: str = "") -> float:
+    if match[f"u{part}"] not in ("ty", "ti"):
         return 0.0
-    if match["half"]:
+    if match[f"half{part}"]:
         return 0.5
-    if match["million"]:
-        return int(match["million"]) / 1000
-    if match["tenth"]:
-        return int(match["tenth"]) / 10 ** len(match["tenth"])
+    if million := match[f"million{part}"]:
+        return int(million) / 1000
+    if tenth := match[f"tenth{part}"]:
+        return int(tenth) / 10 ** len(tenth)
     return 0.0
+
+
+# "80m" là diện tích, trừ khi đang nói về quãng đường, bề ngang hay bề rộng đường.
+_LENGTH_BEFORE = re.compile(
+    r"\b(?:cach|gan|ban kinh|trong vong|di bo|quanh|xa|xa nhat)\b[^,.;|]*$"
+    r"|\b(?:hem|duong|lo gioi|ngang|dai|rong|mat tien)\s*$|x\s*$"
+)
+_LENGTH_AFTER = re.compile(r"\s*(?:x\b|toi|den|la toi|ra\b|quanh|tu\s+(?!\d))")
+
+
+def _is_area(low: str, found: _Range) -> bool:
+    if re.search(r"(?:m2|m²|vuong|mv)\b", low[found.start : found.end]):
+        return True
+    value = found.about or found.low or found.high
+    return (
+        15 <= value <= 1000
+        and not _LENGTH_BEFORE.search(low[: found.start])
+        and not _LENGTH_AFTER.match(low, found.end)
+    )
 
 
 def _value(text: str) -> float:
@@ -226,12 +277,12 @@ def _merge(ranges: list[_Range]) -> tuple[float | None, float | None, float | No
 
 def _numbers(low: str) -> list[_Found]:
     """Điều kiện về giá, diện tích, số phòng và số tầng."""
-    # Đổi chữ số viết bằng chữ, giữ nguyên độ dài để vị trí không lệch.
-    low = _WORD_COUNT.sub(lambda m: str(_DIGIT_WORDS[m[1]]).rjust(len(m[1])), low)
     found = []
     units = {"price_billion": _PRICE_UNIT, "area_m2": _AREA_UNIT, **_COUNT_UNITS}
     for field, unit in units.items():
-        ranges = list(_ranges(low, unit, _PRICE_TAIL if field == "price_billion" else ""))
+        ranges = list(_ranges(low, unit, has_tail=field == "price_billion"))
+        if field == "area_m2":
+            ranges = [r for r in ranges if _is_area(low, r)]
         if not ranges:
             continue
         minimum, maximum, about = _merge(ranges)
@@ -352,20 +403,44 @@ _OPTIONS = PhraseIndex(
         for code, spellings in catalog.spellings().items()
     }
     | {f"group:{name}": (name,) for name in PROPERTY_GROUPS}
+    | {"front": ("mặt tiền", "mặt phố", "mặt đường")}
+    # Cách người mua nói. Không đưa vào danh mục vì danh mục còn dùng để đọc tin.
+    | {
+        "feature:playground": (
+            *FEATURES.spellings()["playground"],
+            "sân chơi",
+            "chỗ chơi cho trẻ",
+            "chỗ cho trẻ em chơi",
+            "chỗ cho trẻ chơi",
+        ),
+    },
+    within_clause=True,
 )
 _NEAR_CUE = re.compile(
-    r"\b(?:gan|sat|canh|ke|ben|cach|toi|den|ra|di bo|doi dien|quanh|tien|ngay|vao)\b"
-    r"(?:\s+\w+){0,2}\s*$"
+    r"\b(?:gan|sat|canh|ke|ben|cach|toi|den|ra|di bo|doi dien|quanh|tien|ngay|vao"
+    r"|lan can|khu vuc|xa)\b"
+    rf"(?:\s+\w+){{0,2}}\s*$|{DISLIKE}\s*$"
 )
 # "nhà" trong các từ này không phải loại nhà.
 _NOT_HOUSE_AFTER = re.compile(
-    r"\s*(?:ve sinh|dau tu|hang|tre|nuoc|thuoc|ga|hat|tho|may|xuong|nguyen|van hoa|minh)\b"
+    r"\s*(?:ve sinh|dau tu|hang|tre|nuoc|thuoc|ga|hat|tho|may|xuong|nguyen can|van hoa|minh)\b"
 )
-_NOT_HOUSE_BEFORE = re.compile(r"\b(?:chu|toa|can|ngoi)\s*$")
+_NOT_HOUSE_BEFORE = re.compile(r"\b(?:chu|toa)\s*$")
 _KM = r"(\d+(?:[.,]\d+)?)\s*(km|met|m)(?![\w²])"
-_LIMIT = r"(?:khong qua|duoi|toi da|trong vong|trong ban kinh|khoang|tam|chung|toi|<=|<)"
-_DISTANCE_AFTER = re.compile(rf"\s*(?:{_LIMIT}\s*)*(?P<far>(?:tren|hon|it nhat)\s*)?{_KM}")
-_DISTANCE_BEFORE = re.compile(rf"{_LIMIT}\s*{_KM}\s*(?:quanh|tu|den|toi|gan|cach|co)?\s*$")
+_LIMIT = (
+    r"(?:khong qua|khong vuot qua|khong hon|it hon|chua toi|chua den|duoi|toi da|trong vong"
+    r"|trong ban kinh|ban kinh|pham vi|xa nhat|nhieu nhat|cach|do lai|tro lai|do ve|khoang|tam"
+    r"|chung|co|toi|chi|la|<=|<)"
+)
+# Sau dấu phẩy phải có chữ cho thấy vẫn đang nói về khoảng cách.
+_NEXT_CLAUSE = rf"(?:,\s*(?=(?:xa nhat|cach|trong vong|trong ban kinh)|{_LIMIT}\s*[\d.,]+\s*km))?"
+_DISTANCE_AFTER = re.compile(
+    rf"\s*{_NEXT_CLAUSE}(?:{_LIMIT}\s*)*(?P<far>(?:tren|hon|it nhat)\s*)?{_KM}"
+)
+_DISTANCE_BEFORE = re.compile(
+    rf"{_LIMIT}\s*{_KM}\s*(?:(?:do lai|tro lai|la|di bo|tinh|ke|xung)\s*)*"
+    r"(?:quanh|tu|den|toi|gan|cach|co)?\s*$"
+)
 _FURNISHING = re.compile(
     r"(?:(?:day du|full|cao cap|co ban|khong(?: co)?)\s+)?noi that(?:\s+(?:day du|cao cap|co ban))?"
     r"|\bnha tho\b"
@@ -401,7 +476,7 @@ def _options(text: str, low: str) -> list[_Found]:
     groups = []
     previous = None  # (loại, vị trí cuối, mức độ) của cụm ngay trước
     for hit in _OPTIONS.find(text):
-        kind, code = hit.value.split(":", 1)
+        kind, _, code = hit.value.partition(":")
         before = low[: hit.start]
         default = Strength.REQUIRED if kind in ("type", "group") else Strength.PREFERRED
         strength, locked = _strength(low, hit.start, hit.end, default)
@@ -413,6 +488,8 @@ def _options(text: str, low: str) -> list[_Found]:
         )
         if chained:
             strength, locked = previous[2]
+        if kind == "near" and strength is not _IGNORED and _is_far(before):
+            strength, locked = Strength.EXCLUDED, False
         if kind == "near":
             has_cue = (
                 _NEAR_CUE.search(before)
@@ -422,6 +499,11 @@ def _options(text: str, low: str) -> list[_Found]:
             )
             if not has_cue:
                 continue
+        if kind == "front":
+            # "đừng mặt tiền" là loại nhà mặt phố, còn "2 mặt tiền" chỉ là lời tả.
+            if strength is not Strength.EXCLUDED:
+                continue
+            kind, code = "type", "street_house"
         # "khu đông sinh viên": chữ "đông" chỉ là hướng khi đi với "hướng".
         if kind == "direction" and not re.search(r"\bhuong\b", low[: hit.end]):
             continue
@@ -494,30 +576,56 @@ _FILLERS = re.compile(
 _ENTITY_FIELDS = {EntityKind.PROJECT: "project_id", EntityKind.STREET: "street_id"}
 
 
+_NOUNS = r"(?:du an|khu do thi|khu dan cu|khu vuc|khu|toa nha|toa|chung cu|can ho|cu xa)"
+
+
 def _before(low: str, hit: EntityHit) -> str:
     return re.sub(
         r"\b(?:du an|duong|pho|mat tien|(?:nha )?ga(?: metro)?|metro)\s*$", "", low[: hit.start]
     )
 
 
-_SAME_WARD_CUE = re.compile(r"\bcung\s+(?:phuong|khu vuc|khu)(?:\s+(?:voi|nhu))?\s*$")
-_NEAR_ENTITY_CUE = re.compile(r"\b(?:gan|sat|canh|ke|ben|cach|quanh|doi dien)(?:\s+voi)?\s*$")
+_SAME_WARD_CUE = re.compile(
+    rf"\b(?:(?:cung|chung)\s+(?:mot\s+)?(?:phuong|khu vuc|khu|xa)(?:\s+(?:voi|nhu|cua))?"
+    rf"|(?:trong\s+)?phuong\s+(?:cua|co|voi))(?:\s+{_NOUNS})*\s*$"
+)
+_NEAR_ENTITY_CUE = re.compile(
+    r"\b(?:gan|sat|canh|ke|ben|cach|quanh|doi dien|lan can|giap|xa|nhin sang"
+    r"|sau lung|phia sau|hang xom)"
+    rf"(?:\s+(?:voi|cua|ben|canh|vach|ca|ngay|{_NOUNS}))*\s*$"
+)
+# "mình đang ở X, muốn mua thêm gần đây": X chỉ là mốc để tìm quanh đó.
+_LIVES_AT = re.compile(rf"\b(?:o|tai|thue|lam|hoc|lam viec)(?:\s+(?:o|tai|ben|{_NOUNS}))*\s*$")
+_NEAR_THERE = re.compile(
+    r"[^.;]*\b(?:gan|quanh|lan can|sat|ke|canh)\s+(?:day|do|ben|khu nay|khu do|cho nay|cho do)\b"
+)
 
 
 def _mention(low: str, hit: EntityHit) -> tuple[Mention, _Found]:
     """Quan hệ người dùng muốn với thực thể, và đoạn chữ đã dùng để biết điều đó."""
     before, start, end = _before(low, hit), hit.start, hit.end
+    is_amenity = hit.entity.kind is EntityKind.AMENITY
+    if hit.entity.category == "metro":
+        start = len(before)  # Chữ "ga metro" thuộc về tên ga, không phải một mong muốn riêng.
     default, km = Strength.PREFERRED, None
     if _SAME_WARD_CUE.search(before):
         relation, default = Relation.SAME_WARD, Strength.REQUIRED
-    elif hit.entity.kind is EntityKind.AMENITY or _NEAR_ENTITY_CUE.search(before):
+    elif (
+        is_amenity
+        or _NEAR_ENTITY_CUE.search(before)
+        or (_LIVES_AT.search(before) and _NEAR_THERE.match(low, end))
+    ):
         relation = Relation.NEAR
     else:
         relation = Relation.IN
-    strength, locked = _strength(before, len(before), len(before), default)
+    # Bỏ "dự án", "ga"... để từ phủ định đứng ngay trước tên.
+    context = before + " " + low[end:]
+    strength, locked = _strength(context, len(before), len(before) + 1, default)
     if strength is _IGNORED:
         strength, locked = Strength.PREFERRED, False
-    if hit.entity.kind is EntityKind.AMENITY:
+    elif relation is Relation.NEAR and _is_far(before):
+        strength, locked = Strength.EXCLUDED, False
+    if is_amenity:
         if after := _DISTANCE_AFTER.match(low, end):
             km, end = _km(after[2], after[3]), after.end()
             if after["far"]:
@@ -539,11 +647,6 @@ def _belongs_to(entity: Entity, strength: Strength) -> BelongsTo:
     )
 
 
-def _aligned_fold(text: str) -> str:
-    """Bỏ dấu nhưng giữ nguyên độ dài, để vị trí trên hai chuỗi trùng nhau."""
-    return "".join((fold(c) or " ")[0] for c in text)
-
-
 def _mask(text: str, spans: Iterable[_Found]) -> str:
     characters = list(text)
     for span in spans:
@@ -556,22 +659,25 @@ def understand(
     query: str, directory: PlaceDirectory, index: EntityIndex | None = None
 ) -> Understanding:
     """Đọc câu hỏi thành các điều kiện, thực thể và phần chữ còn lại."""
-    text = unicodedata.normalize("NFC", query)
-    low = _aligned_fold(text)
-    if _RENT.search(low) and not _BUY.search(low) and "thuế" not in text.lower():
+    original = unicodedata.normalize("NFC", query)
+    text = standardize(original)
+    low = aligned_fold(text)
+    if _RENT.search(low) and not _BUY.search(low) and "thuế" not in original.lower():
         return Understanding((), "", is_rental=True)
 
-    hits = index.find(text) if index else []
+    hits = index.find(original) if index else []
     pairs = [_mention(low, hit) for hit in hits]
     mentions = [mention for mention, _ in pairs]
     spans = [span for _, span in pairs]
     # "An Phú" trong "Masteri An Phú" không phải là địa danh, "1050" trong tên không phải là số.
     named = _mask(text, spans)
-    places = _places(named, _aligned_fold(named), directory)
+    places = _places(named, aligned_fold(named), directory)
     masked = _mask(named, places)
-    numbers = _numbers(_aligned_fold(masked))
+    numbers = _numbers(aligned_fold(masked))
     masked = _mask(named, [*places, *numbers])
-    options = _options(masked, _aligned_fold(masked))
+    if original.isascii():
+        masked = accent_common_words(masked)
+    options = _options(masked, aligned_fold(masked))
 
     found = places + numbers + options
     named_conditions = [
@@ -586,7 +692,7 @@ def understand(
     )
     # Điều kiện mong muốn không lọc, nên chữ của nó vẫn có ích cho tìm toàn văn.
     used = [f for f in found if not f.condition or f.condition.strength is not Strength.PREFERRED]
-    rest = _aligned_fold(_mask(_mask(text, used), spans))
+    rest = aligned_fold(_mask(_mask(text, used), spans))
     names = [m.entity.name for m in mentions if m.strength is not Strength.EXCLUDED]
     rest = _FILLERS.sub(" ", rest) + " ".join(["", *names])
     words = [word.folded for word in split_words(rest) if len(word.folded) > 1]
