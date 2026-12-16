@@ -10,7 +10,12 @@ class EvaluationError(Exception):
 
 
 # Tập câu hỏi và file chứa nó.
-SPLITS = {"dev": "queries.json", "test": "queries.json", "extended": "extended.json"}
+SPLITS = {
+    "dev": "queries.json",
+    "test": "queries.json",
+    "extended": "extended.json",
+    "round2": "round2.json",
+}
 
 # Khóa hợp lệ của từng phần, để lỗi gõ sai không âm thầm làm mất một điều kiện.
 _KEYS = {

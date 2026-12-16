@@ -52,7 +52,7 @@ def _parser() -> argparse.ArgumentParser:
         "--split",
         choices=list(SPLITS),
         default="dev",
-        help="test và extended chỉ chạy khi chốt mốc",
+        help="test, extended và round2 chỉ chạy khi chốt mốc",
     )
     evaluate_command.add_argument("--directory", type=Path, default=Path("evaluation"))
     evaluate_command.set_defaults(run=_evaluate)

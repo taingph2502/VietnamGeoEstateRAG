@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from geoestate.domain.text import fold
 from geoestate.evaluation import judging
 from geoestate.evaluation import labels as labels_module
 from geoestate.evaluation.labels import Corpus, grade
@@ -73,14 +74,27 @@ def test_share_interval():
     assert share_interval(5, 5)[1] == 1
 
 
-def test_extended_question_set():
-    questions = load_questions(QUESTIONS.with_name("extended.json"))
+@pytest.mark.parametrize("split", ["extended", "round2"])
+def test_large_question_set(split):
+    questions = load_questions(QUESTIONS.with_name(f"{split}.json"))
     assert len(questions) == 300
     assert sum(bool(q.targets) for q in questions) == 200
-    assert {q.split for q in questions} == {"extended"}
+    assert {q.split for q in questions} == {split}
     assert all(q.wording for q in questions)
     assert len({q.query for q in questions}) == 300
     assert not {q.query for q in questions} & {q.query for q in load_questions(QUESTIONS)}
+
+
+def test_round2_uses_new_names_and_questions():
+    old, new = (load_questions(QUESTIONS.with_name(f"{s}.json")) for s in ("extended", "round2"))
+
+    def names(questions):
+        values = [v for q in questions for t in q.targets for v in t.values()]
+        found = {n for v in values for n in (v if isinstance(v, list) else [v])}
+        return {n for n in found if isinstance(n, str) and not n.startswith("metro:")}
+
+    assert not names(old) & names(new)
+    assert not {fold(q.query) for q in old} & {fold(q.query) for q in new}
 
 
 def test_question_set():
@@ -154,7 +168,7 @@ def test_report_has_ids_but_no_listing_content(service, corpus, dataset):
     assert not [i.title for i in dataset.listings if i.title in text]
 
 
-def test_extended_report_separates_relation_questions(
+def test_large_report_separates_relation_questions(
     corpus, dataset, connection, embedder, sample, graph_loaded, graph_driver
 ):
     graph = GraphSearch(graph_driver, connection)
