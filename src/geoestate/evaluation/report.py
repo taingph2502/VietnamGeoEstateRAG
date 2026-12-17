@@ -30,7 +30,7 @@ _LARGE_SET_LIMITS = """## Giới hạn
 - Khuôn câu quan hệ và câu khó do Claude soạn, cũng là bên viết hệ thống. Tên địa điểm thì lấy ngẫu
   nhiên. Câu của người mua thật có thể khác.
 - Nhãn quan hệ tính từ tọa độ, là nguồn mà cạnh `NEAR` của đồ thị cũng dùng, nên có lợi cho đồ thị.
-- Mỗi loại câu chỉ có 5 đến 15 khuôn, nên khoảng tin cậy của từng loại chỉ gần đúng.
+- Mỗi loại câu chỉ có 5 đến 20 khuôn, nên khoảng tin cậy của từng loại chỉ gần đúng.
 - Không có người thật kiểm chứng.
 """
 

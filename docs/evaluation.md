@@ -3,8 +3,11 @@
 ```sh
 uv run geoestate evaluate               # tập phát triển, ghi evaluation/reports/dev.md
 uv run geoestate evaluate --split test  # tập kiểm tra, chỉ chạy khi chốt mốc
-uv run geoestate evaluate --split extended  # bộ mở rộng, đã đo một lần
+uv run geoestate evaluate --split extended  # bộ mở rộng, đã đo một lần trước khi sửa lỗi
+uv run geoestate evaluate --split round2    # bộ vòng 2, đã đo một lần sau khi sửa lỗi
 ```
+
+Chạy lại `extended` sẽ ghi đè báo cáo của lần đo đầu; thêm `--directory` để ghi ra nơi khác.
 
 Cần cơ sở dữ liệu dựng từ dữ liệu thật và Ollama đang chạy. Lệnh dừng với lỗi nếu một thành phần của chế độ đang đo bị tắt, để báo cáo không ghi nhầm kết quả của bản suy giảm.
 
@@ -49,13 +52,13 @@ Số liệu đầy đủ: [tập phát triển](../evaluation/reports/dev.md), [
 | nDCG@10 | `text` | `vector` | `hybrid` | `hybrid_graph` |
 |---|---:|---:|---:|---:|
 | Phát triển (134 câu) | 0,913 | 0,911 | 0,923 | 0,981 |
-| Kiểm tra (61 câu) | 0,925 | 0,924 | 0,935 | 0,976 |
+| Kiểm tra (61 câu) | 0,922 | 0,922 | 0,932 | 0,975 |
 
 - **Bộ gốc chưa chứng minh được `hybrid` tốt hơn `text` hay `vector`** bằng nhãn tự động: mọi khoảng tin cậy của mức chênh đều chứa 0. Bộ lọc quyết định phần lớn điểm số, vì các chế độ dùng chung bộ lọc.
-- **Lỗi phân tích duy nhất ở tập kiểm tra** là Q153, "gần ga metro Phước Long": hệ thống cộng thêm điểm cho tin gần bất kỳ ga nào. Không sửa luật theo tập kiểm tra.
+- **Tập kiểm tra được phân tích đúng 61/61 câu**, trước đó là 60/61. Q153, "gần ga metro Phước Long", từng bị cộng thêm điểm cho tin gần bất kỳ ga nào; lỗi này hết khi sửa theo bộ mở rộng. nDCG giảm 0,001 (0,976 xuống 0,975).
 - Ba chế độ cũ giảm khoảng 0,003 ở tập phát triển so với giai đoạn 3 do một câu, Q173 "cùng phường với dự án Vista Verde": kết quả nay được trộn nhiều dự án thay vì chỉ gồm tin của chính Vista Verde. Tập kiểm tra không đổi.
 
-## Bộ mở rộng
+## Bộ mở rộng (lần đo đầu)
 
 Bộ gốc có hai điểm yếu: chỉ 8 câu quan hệ để kiểm tra, và luật hiểu câu hỏi được viết khi đã đọc phần lớn câu. Vì vậy có thêm 300 câu mới, theo [quy tắc](../evaluation/extended.md) commit trước khi đo (`85779dc`). Phép đo chạy đúng một lần, không sửa gì sau đó. Số liệu đầy đủ: [báo cáo](../evaluation/reports/extended.md).
 
@@ -80,7 +83,36 @@ Xem lại các câu điểm thấp sau khi đo:
 
 Lỗi phủ định đáng lo nhất: ở "chê gần chợ" và "cách xa chợ", hệ thống hiểu ngược thành muốn gần chợ. Ba câu trong nhóm số có thể hiểu hai cách: "mình có 6 tỷ" được khai báo là tối đa 6 tỷ, còn hệ thống hiểu là khoảng 6 tỷ. Chúng vẫn được tính là sai, đúng theo nhãn đã chốt.
 
-Các lỗi này chưa được sửa. Khi sửa, bộ này trở thành dữ liệu phát triển và cần một bộ mới để đo lại.
+Bốn nhóm lỗi này đã được sửa ở commit `6221040`. Từ đó, bộ mở rộng là dữ liệu phát triển: chạy lại với code mới cho 0,930 ở câu quan hệ và 99/100 câu khó, nhưng đó không phải kết quả kiểm tra. Báo cáo của lần đo đầu được giữ nguyên.
+
+## Bộ vòng 2 (đo sau khi sửa)
+
+300 câu mới cùng cơ cấu, theo [quy tắc](../evaluation/round2.md) commit trước khi đo (`cca832c`). Khuôn câu, câu khó và tên đều khác bộ mở rộng, trừ các ga metro. Phép đo chạy đúng một lần, không sửa tìm kiếm sau đó. Số liệu đầy đủ: [báo cáo](../evaluation/reports/round2.md).
+
+| Số chính đã chọn trước | Kết quả | Khoảng tin cậy 95% |
+|---|---:|---:|
+| Đồ thị thêm bao nhiêu nDCG@10 trên 200 câu quan hệ | +0,543 (0,380 → 0,923) | 0,460 đến 0,620 |
+| Câu khó được hiểu đúng mọi điều kiện | 93/100 | 86% đến 97% |
+
+- Trong 200 câu quan hệ, 150 câu đạt từ 0,9 và 4 câu dưới 0,5.
+- Kết quả gần với bộ mở rộng chạy bằng code mới (0,930 và 99/100). Phần sửa dùng được cho câu chưa gặp, nhưng câu khó thấp hơn 6 điểm phần trăm; con số 99/100 cao một phần vì luật được sửa theo chính các câu đó.
+- Mức tăng nhờ đồ thị lớn hơn lần đầu chủ yếu vì hệ thống nhận ra tên địa điểm thường xuyên hơn, còn điểm của `hybrid` thì thấp hơn.
+- `hybrid` hơn `text` 0,022 (0,009 đến 0,037) và hơn `vector` 0,018 (0,006 đến 0,030) trên cả 300 câu. Đây là so sánh phụ.
+
+### Lỗi còn lại
+
+| Lỗi | Câu | Hệ thống hiểu thành |
+|---|---|---|
+| Phủ định bị hiểu ngược | "chung cư thì mình không xem" (F259), "gần chợ quá thì thôi" (F272) | Muốn chung cư; muốn gần chợ |
+| Cách nói giá | "kịch trần 9 tỷ" (F202), "3 tỷ mấy" (F221), "mới cưới có 2 tỷ 8" (F296) | Khoảng 9 tỷ; khoảng 3 tỷ; khoảng 2,8 tỷ |
+| "đừng quá 500m" sau tên địa điểm | F093 | Diện tích khoảng 500 m² |
+| "2 tắm" | F219 | Bỏ qua |
+| "ưu tiên" áp cho cả loại nhà và số phòng | F013, F021, F058 | Mong muốn thay vì bắt buộc |
+| "gần chỗ" dự án; "thuộc phường nào thì tìm ở phường đó" | F139, F165 | Trong dự án |
+| "Thuận An, Bình Dương" | F239 | Cả tỉnh Bình Dương |
+| "nhà thuộc đường …" | F181 | Mất điều kiện loại nhà |
+
+Câu gần hai nơi có điểm thấp nhất (0,772) dù điều kiện lọc đúng 25/25: ở các câu điểm thấp, hệ thống nhận ra cả hai nơi, nhưng xếp hạng chưa ưu tiên đủ tin gần cả hai. Các lỗi này chưa được sửa; sửa rồi thì lại cần bộ câu mới để đo.
 
 ## Kết luận về Neo4j
 
@@ -88,10 +120,10 @@ Các lỗi này chưa được sửa. Khi sửa, bộ này trở thành dữ li�
 
 | | Chênh `hybrid_graph` − `hybrid` | Khoảng tin cậy 95% |
 |---|---:|---:|
-| Nhóm quan hệ (8 câu) | +0,310 | 0,114 đến 0,520 |
+| Nhóm quan hệ (8 câu) | +0,326 | 0,123 đến 0,536 |
 | Mỗi nhóm còn lại | 0 | 0 đến 0 |
 
-Khoảng tin cậy nằm hẳn trên 0 nhưng rộng, vì chỉ có 8 câu. [Bộ mở rộng](#bộ-mở-rộng) với 200 câu quan hệ xác nhận lại: +0,310 (0,226 đến 0,394). Claude chấm bổ sung cùng hướng: +0,486 (0,295 đến 0,683) trên 14 câu quan hệ. `hybrid_graph` là chế độ mặc định.
+Khoảng tin cậy nằm hẳn trên 0 nhưng rộng, vì chỉ có 8 câu. Khi ra quyết định, mức chênh là +0,310 (0,114 đến 0,520). Hai bộ 300 câu xác nhận lại, mỗi bộ có 200 câu quan hệ: +0,310 (0,226 đến 0,394) trước khi sửa lỗi và +0,543 (0,460 đến 0,620) sau khi sửa. Claude chấm bổ sung cùng hướng: +0,486 (0,295 đến 0,683) trên 14 câu quan hệ. `hybrid_graph` là chế độ mặc định.
 
 **Phép đo này chứng minh giá trị của truy vấn quan hệ, chưa chứng minh giá trị của riêng Neo4j.** Thử thay toàn bộ truy vấn Cypher bằng SQL trên các bảng có sẵn trong PostgreSQL, 17 câu quan hệ của tập phát triển trả về đúng cùng danh sách tin, cùng thứ tự; phần truy vấn quan hệ mất 24 ms so với 34 ms (trung vị). Lý do là các đường đi hiện chỉ dài hai, ba bước. Neo4j được giữ vì luật đã đạt và giai đoạn sau cần đồ thị để vẽ và gợi ý tin liên quan, không phải vì PostgreSQL không làm được.
 
@@ -115,7 +147,7 @@ uv run geoestate judge sheet   # xuất bảng chấm vào data/build/, không v
 uv run geoestate judge report  # tính điểm từ evaluation/judgments.csv
 ```
 
-30 câu (16 ngữ nghĩa, 14 quan hệ), 707 cặp, theo [tiêu chí viết trước](../evaluation/judging.md). Ở câu ngữ nghĩa, `hybrid` hơn `text` 0,101 (0,018 đến 0,206), khác với nhãn tự động vốn không đo được các ý như "yên tĩnh"; so với `vector` thì chưa kết luận được. Lệnh báo lỗi nếu tìm kiếm trả về tin chưa được chấm.
+30 câu (16 ngữ nghĩa, 14 quan hệ), 707 cặp, theo [tiêu chí viết trước](../evaluation/judging.md). Ở câu ngữ nghĩa, `hybrid` hơn `text` 0,101 (0,018 đến 0,206), khác với nhãn tự động vốn không đo được các ý như "yên tĩnh"; so với `vector` thì chưa kết luận được. Lệnh báo lỗi nếu tìm kiếm trả về tin chưa được chấm. Các số này đo trước khi sửa luật hiểu câu hỏi: với code hiện tại, Q153 trả về vài tin chưa chấm, nên muốn chạy lại phải chấm thêm.
 
 ### Trọng số đã chọn
 

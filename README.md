@@ -18,15 +18,15 @@ Người mua nhà nghĩ bằng câu như "căn hộ 2 phòng ngủ khoảng 4 t�
 
 ## Kết quả
 
-**Tìm kiếm**, đo trên 3.736 tin bán thật bằng 300 câu hỏi mới. Câu hỏi và nhãn được chốt trong Git [trước khi đo](evaluation/extended.md), và chỉ đo một lần:
+**Tìm kiếm**, đo trên 3.736 tin bán thật bằng 300 câu hỏi mới. Câu hỏi và nhãn được chốt trong Git [trước khi đo](evaluation/round2.md), và chỉ đo một lần:
 
 | Điều đo được | Kết quả | Khoảng tin cậy 95% | Cỡ mẫu |
 |---|---|---|---:|
-| Đồ thị giúp câu hỏi về địa điểm, dự án, đường, như "căn hộ gần cả Saigon Garden lẫn chợ Đa Kao" | nDCG@10 tăng **0,310**, từ 0,436 lên 0,746 | tăng 0,226 đến 0,394 | 200 câu |
-| Hiểu đúng mọi điều kiện của câu nói theo cách mới, không dùng LLM | **74%** số câu | 65% đến 82% | 100 câu |
-| Thời gian một lần tìm trên máy cá nhân | trung vị **148 ms**, p95 236 ms | – | 300 câu |
+| Đồ thị giúp câu hỏi về địa điểm, dự án, đường, như "biệt thự gần công viên Dương Đình Nghệ, gần bệnh viện Từ Dũ" | nDCG@10 tăng **0,543**, từ 0,380 lên 0,923 | tăng 0,460 đến 0,620 | 200 câu |
+| Hiểu đúng mọi điều kiện của câu khó, không dùng LLM | **93%** số câu | 86% đến 97% | 100 câu |
+| Thời gian một lần tìm trên máy cá nhân | trung vị **168 ms**, p95 267 ms | – | 300 câu |
 
-Trên bộ câu hỏi đầu tiên, hệ thống đạt điểm cao hơn (0,955 với 8 câu quan hệ, hiểu đúng 60/61 câu). Phần lớn câu đó đã được đọc khi viết luật, còn bộ mới cố ý dùng cách nói lạ hơn. Bộ mới cho thấy điểm yếu thật: hệ thống bỏ sót địa điểm khi gặp cách nói chưa có trong luật, như "ngay chợ" hay "làm ở bệnh viện".
+Đây là lần đo thứ hai. Lần đầu, với [300 câu khác](evaluation/reports/extended.md), hệ thống chỉ đạt 0,746 và hiểu đúng 74% câu khó. Các lỗi tìm thấy đã được sửa, rồi đo lại bằng bộ câu mới này. Claude viết cả luật hiểu câu hỏi lẫn câu hỏi, nên câu của người mua thật có thể cho điểm thấp hơn.
 
 **Dữ liệu**, đếm trên toàn bộ 3.857 tin:
 
@@ -214,42 +214,43 @@ Mỗi thành phần tìm kiếm phải chứng minh đóng góp bằng số đo.
 ### Cách đo
 
 - **Bộ gốc, 195 câu** thuộc 10 nhóm: 134 câu để phát triển, 61 câu để kiểm tra. Trọng số chỉ được chỉnh trên tập phát triển.
-- **Bộ mở rộng, 300 câu** viết sau khi hệ thống đã xong: 200 câu quan hệ với tên lấy ngẫu nhiên, 100 câu khó viết tay. [Quy tắc đo](evaluation/extended.md) được commit trước, rồi chạy đúng một lần.
+- **Bộ mở rộng, 300 câu** viết sau khi hệ thống đã xong: 200 câu quan hệ với tên lấy ngẫu nhiên, 100 câu khó viết tay. [Quy tắc đo](evaluation/extended.md) được commit trước, rồi chạy đúng một lần. Sau đó bộ này được dùng để sửa lỗi, nên không còn là bộ kiểm tra độc lập.
+- **Bộ vòng 2, 300 câu** cùng cơ cấu, với khuôn câu, câu khó và tên địa điểm mới (trừ các ga metro). [Quy tắc đo](evaluation/round2.md) cũng được commit trước, và cũng chỉ chạy một lần.
 - **Nhãn tự động** tính thẳng từ bảng tin, không gọi code tìm kiếm, không đọc Neo4j, và chốt trước khi chạy.
 - **Bốn chế độ** chạy trên cùng câu hỏi và cùng bộ lọc, để thấy riêng đóng góp của từng nhánh.
-- **Khoảng tin cậy 95%** bằng bootstrap theo cặp câu hỏi cho mọi so sánh; ở bộ mở rộng thì lấy mẫu theo khuôn câu.
+- **Khoảng tin cậy 95%** bằng bootstrap theo cặp câu hỏi cho mọi so sánh; ở hai bộ 300 câu thì lấy mẫu theo khuôn câu.
 - **Tái lập:** báo cáo ghi mã băm của dữ liệu, của nhãn và phiên bản model. Chạy lại tập phát triển ở phiên bản này cho đúng cùng điểm chất lượng.
 
 ### Kết quả
 
-nDCG@10 trên bộ mở rộng, là số nên dùng để đánh giá hệ thống:
+nDCG@10 trên bộ vòng 2, là số nên dùng để đánh giá hệ thống:
 
 | Chế độ | Câu quan hệ (200) | Câu khó (100) | p50 | p95 |
 |---|---:|---:|---:|---:|
-| `text`: toàn văn | 0,414 | 0,817 | 19 ms | 32 ms |
-| `vector`: vector | 0,376 | 0,870 | 135 ms | 159 ms |
-| `hybrid`: toàn văn và vector | 0,436 | 0,859 | 135 ms | 178 ms |
-| **`hybrid_graph`: thêm đồ thị** (mặc định) | **0,746** | **0,862** | 148 ms | 236 ms |
+| `text`: toàn văn | 0,378 | 0,893 | 20 ms | 34 ms |
+| `vector`: vector | 0,351 | 0,961 | 126 ms | 157 ms |
+| `hybrid`: toàn văn và vector | 0,380 | 0,956 | 148 ms | 179 ms |
+| **`hybrid_graph`: thêm đồ thị** (mặc định) | **0,923** | **0,956** | 168 ms | 267 ms |
 
-Theo từng loại câu:
+Theo từng loại câu. Hai cột "lần đầu" là kết quả của bộ mở rộng trước khi sửa lỗi; hai bộ khác câu nên chỉ so sánh gần đúng:
 
-| Loại câu | Số câu | `hybrid` | `hybrid_graph` | Hiểu đúng |
-|---|---:|---:|---:|---:|
-| Gần một nơi có tên | 60 | 0,207 | 0,691 | 45/60 |
-| Gần hai nơi | 25 | 0,231 | 0,617 | 17/25 |
-| Cách một nơi dưới X km | 25 | 0,232 | 0,727 | 19/25 |
-| Trong dự án | 25 | 0,983 | 0,983 | 25/25 |
-| Gần dự án | 25 | 0,367 | 0,622 | 25/25 |
-| Cùng phường với dự án | 15 | 0,356 | 0,619 | 14/15 |
-| Trên đường | 25 | 0,964 | 0,991 | 22/25 |
-| Cách nói số và giá ("4 tỷ tới 4 tỷ 8") | 30 | 0,860 | 0,860 | 19/30 |
-| Cách gọi khu vực ("quận Bảy") | 25 | 0,931 | 0,931 | 23/25 |
-| Phủ định ("né chợ ra giùm") | 20 | 0,670 | 0,670 | 11/20 |
-| Nhiều điều kiện | 25 | 0,937 | 0,951 | 21/25 |
+| Loại câu | Số câu | `hybrid` | `hybrid_graph` | Hiểu đúng | `hybrid_graph` lần đầu | Hiểu đúng lần đầu |
+|---|---:|---:|---:|---:|---:|---:|
+| Gần một nơi có tên | 60 | 0,151 | 0,940 | 57/60 | 0,691 | 45/60 |
+| Gần hai nơi | 25 | 0,117 | 0,772 | 25/25 | 0,617 | 17/25 |
+| Cách một nơi dưới X km | 25 | 0,091 | 0,922 | 24/25 | 0,727 | 19/25 |
+| Trong dự án | 25 | 0,980 | 0,980 | 25/25 | 0,983 | 25/25 |
+| Gần dự án | 25 | 0,335 | 0,871 | 25/25 | 0,622 | 25/25 |
+| Cùng phường với dự án | 15 | 0,256 | 0,967 | 15/15 | 0,619 | 14/15 |
+| Trên đường | 25 | 1,000 | 1,000 | 24/25 | 0,991 | 22/25 |
+| Cách nói số và giá ("4 tỷ tới 4 tỷ 8") | 30 | 0,952 | 0,952 | 27/30 | 0,860 | 19/30 |
+| Cách gọi khu vực ("quận Bảy") | 25 | 0,997 | 0,997 | 24/25 | 0,931 | 23/25 |
+| Phủ định ("né chợ ra giùm") | 20 | 0,900 | 0,900 | 18/20 | 0,670 | 11/20 |
+| Nhiều điều kiện | 25 | 0,963 | 0,963 | 24/25 | 0,951 | 21/25 |
 
 Cột "Hiểu đúng" chỉ xét điều kiện lọc. Hệ thống nhận sót tên địa điểm hoặc hiểu "gần dự án" thành "trong dự án" thì lỗi hiện ở nDCG.
 
-Trên tập kiểm tra gốc, `hybrid_graph` đạt 0,976 với 61 câu và 0,955 với 8 câu quan hệ. Hai số này được giữ trong báo cáo để so sánh.
+Trên tập kiểm tra gốc, `hybrid_graph` đạt 0,975 với 61 câu và 0,949 với 8 câu quan hệ. Hai số này được giữ trong báo cáo để so sánh.
 
 Độ trễ đo trên Ryzen 7 5800H với embedding chạy bằng GPU RTX 3050 Ti, không tính API và web. Chạy embedding bằng CPU sẽ chậm hơn.
 
@@ -257,10 +258,10 @@ Trên tập kiểm tra gốc, `hybrid_graph` đạt 0,976 với 61 câu và 0,95
 
 | Câu hỏi nghiên cứu | Trả lời | Bằng chứng |
 |---|---|---|
-| Nhánh đồ thị có đáng giữ? | **Có**, cho câu hỏi quan hệ | +0,310 (0,226 đến 0,394) trên 200 câu mới; bộ gốc cũng +0,310 trên 8 câu |
-| Gộp toàn văn với vector có tốt hơn từng cách? | **Có, nhưng ít**, trên bộ mở rộng | Hơn `text` 0,028 (0,016 đến 0,041), hơn `vector` 0,036 (0,014 đến 0,060); bộ gốc chưa phân biệt được |
-| Vector có giúp với ý như "yên tĩnh", "thoáng mát"? | **Có dấu hiệu**, khi chấm riêng 16 câu ngữ nghĩa | `hybrid` hơn `text` 0,101 (0,018 đến 0,206) |
-| Luật hiểu câu hỏi có dùng được với cách nói mới? | **Chỉ một phần** | 74/100 câu khó (65% đến 82%), thấp hơn hẳn 60/61 của bộ gốc |
+| Nhánh đồ thị có đáng giữ? | **Có**, cho câu hỏi quan hệ | +0,543 (0,460 đến 0,620) trên 200 câu mới; lần đo đầu +0,310 trên 200 câu khác |
+| Gộp toàn văn với vector có tốt hơn từng cách? | **Có, nhưng ít**, trên cả hai bộ 300 câu | Bộ vòng 2: hơn `text` 0,022 (0,009 đến 0,037), hơn `vector` 0,018 (0,006 đến 0,030); bộ gốc chưa phân biệt được |
+| Vector có giúp với ý như "yên tĩnh", "thoáng mát"? | **Có dấu hiệu**, khi chấm riêng 16 câu ngữ nghĩa | `hybrid` hơn `text` 0,101 (0,018 đến 0,206), đo trước khi sửa luật hiểu câu hỏi |
+| Luật hiểu câu hỏi có dùng được với cách nói mới? | **Phần lớn**, sau khi sửa | 93/100 câu khó mới (86% đến 97%); trước khi sửa là 74/100 trên bộ câu khác |
 | Có bắt buộc phải là Neo4j? | **Không**, ở quy mô này | Viết lại bằng SQL cho đúng cùng kết quả trên 17 câu phát triển, 24 ms so với 34 ms |
 
 Dòng cuối là kết quả bất lợi cho thiết kế đã chọn, nhưng được giữ lại trong báo cáo: phép đo chứng minh giá trị của **truy vấn quan hệ**, không phải của riêng Neo4j. Neo4j vẫn được dùng vì đã đạt luật đặt trước và còn phục vụ hình đồ thị, tin liên quan.
@@ -269,11 +270,11 @@ Dòng cuối là kết quả bất lợi cho thiết kế đã chọn, nhưng đ
 
 - Nhãn dùng cùng trường dữ liệu với bộ lọc. Điểm cao cho thấy hệ thống hiểu đúng câu hỏi và lấy đúng dữ liệu, chưa cho thấy người mua hài lòng.
 - Nhãn quan hệ và đồ thị cùng xuất phát từ tọa độ, nên phép đo có lợi cho đồ thị.
-- Khuôn câu của bộ mở rộng do Claude soạn, cũng là bên viết hệ thống. Câu của người mua thật có thể còn khó hơn. Mỗi loại câu quan hệ chỉ có 5 đến 15 khuôn, nên số của từng loại chỉ để tham khảo.
+- Khuôn câu và câu khó của cả hai bộ do Claude soạn, cũng là bên viết hệ thống; bộ vòng 2 còn được soạn sau khi sửa luật. Câu của người mua thật có thể khó hơn. Mỗi loại câu quan hệ chỉ có 5 đến 20 khuôn, nên số của từng loại chỉ để tham khảo.
 - Phần chấm câu ngữ nghĩa do Claude thực hiện, cũng là bên viết hệ thống, nên có thể thiên lệch.
 - 12/12 lượt kịch bản chat là kiểm tra cơ bản. Với cỡ mẫu này, tỷ lệ đạt thật có thể chỉ khoảng 76%. Kịch bản cũng không chấm độ hay của lời tư vấn.
 
-Phương pháp đầy đủ: [docs/evaluation.md](docs/evaluation.md). Số liệu gốc: [bộ mở rộng](evaluation/reports/extended.md), [tập kiểm tra](evaluation/reports/test.md), [tập phát triển](evaluation/reports/dev.md), [chấm bổ sung](evaluation/reports/judgments.md), [kịch bản chat](evaluation/reports/chat.md).
+Phương pháp đầy đủ: [docs/evaluation.md](docs/evaluation.md). Số liệu gốc: [bộ vòng 2](evaluation/reports/round2.md), [bộ mở rộng](evaluation/reports/extended.md), [tập kiểm tra](evaluation/reports/test.md), [tập phát triển](evaluation/reports/dev.md), [chấm bổ sung](evaluation/reports/judgments.md), [kịch bản chat](evaluation/reports/chat.md).
 
 ## Cấu hình
 
@@ -343,7 +344,7 @@ Người dùng chọn nhà cung cấp và nhập khóa trên trang Tư vấn; đ
 - Dành cho một người dùng trên máy cá nhân: không có đăng nhập, giới hạn tần suất hay HTTPS. Không đưa nguyên trạng lên mạng công khai.
 - Lệnh `evaluate` cần dữ liệu thật nên không chạy lại được từ kho mã này. Người đọc kiểm tra được code tạo nhãn, câu hỏi và báo cáo.
 
-**Hướng cải thiện, chưa làm:** cho người mua thật chấm kết quả, nhận địa điểm và phủ định qua nhiều cách nói hơn (cần một bộ câu hỏi mới khác để đo lại), thử các nhà cung cấp LLM còn lại, cập nhật tin định kỳ.
+**Hướng cải thiện, chưa làm:** cho người mua thật chấm kết quả, xếp hạng tốt hơn khi câu hỏi nêu hai địa điểm, sửa các cách nói còn sai (cần một bộ câu hỏi mới khác để đo lại), thử các nhà cung cấp LLM còn lại, cập nhật tin định kỳ.
 
 ## Bảo mật và quyền riêng tư
 
