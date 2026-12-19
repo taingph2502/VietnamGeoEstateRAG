@@ -6,7 +6,15 @@ import neo4j
 import pytest
 
 from geoestate.search.conditions import Strength
-from geoestate.search.graph import GraphError, GraphSearch, Linked
+from geoestate.search.entities import Entity, EntityKind, Mention, Relation
+from geoestate.search.graph import (
+    GraphError,
+    GraphSearch,
+    Link,
+    Linked,
+    near_together,
+    ranking,
+)
 from geoestate.search.listing import read_listings
 from geoestate.search.retrieve import by_date
 from geoestate.search.service import Mode, SearchService
@@ -46,6 +54,38 @@ def test_distance_to_a_named_place_is_a_filter(search):
     exact = [r.listing.id for r in response.results if r.tier == 0]
     assert exact
     assert all(near.links[i].km <= 1 for i in exact)
+
+
+def _place(name, km_by_listing, near_km=1.5, asked_km=None):
+    entity = Entity(EntityKind.AMENITY, name, (name,), "market")
+    links = {i: Link("", km=km) for i, km in km_by_listing.items()}
+    condition = Linked(
+        strength=Strength.PREFERRED, entity=name, text=name, links=links, km=asked_km or near_km
+    )
+    return condition, Mention(entity, Relation.NEAR, Strength.PREFERRED, asked_km)
+
+
+def _ranked(*places):
+    conditions, mentions = zip(*places, strict=True)
+    return ranking(near_together(conditions, mentions))
+
+
+def test_two_places_rank_by_the_farther_one():
+    # Tin 1 sát A mà xa B; tin 2 cách cả hai vừa phải. "Gần" của B rộng hơn của A.
+    a = _place("A", {1: 0.1, 2: 1.2, 3: 9})
+    b = _place("B", {1: 2.6, 2: 1.2, 3: 0.1}, near_km=3)
+    assert _ranked(a, b) == [2, 1]
+
+
+def test_two_places_far_apart_still_rank_listings_in_between():
+    assert _ranked(_place("A", {1: 0.5, 2: 5}), _place("B", {1: 9.5, 2: 5})) == [2, 1]
+
+
+def test_a_place_with_its_own_limit_is_scored_alone():
+    a = _place("A", {1: 0.5}, asked_km=1)
+    b = _place("B", {1: 1.0})
+    conditions, mentions = zip(a, b, strict=True)
+    assert near_together(conditions, mentions) == conditions
 
 
 def test_not_near_a_named_place(search):

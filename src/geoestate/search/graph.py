@@ -40,13 +40,14 @@ class Linked(Condition):
 
     `km` là giới hạn khoảng cách chim bay khi thực thể là một địa điểm. Mọi tin được so bằng cùng
     một thước đo, vì chỉ các tin có liên kết sẵn mới có quãng đường đi. Tin không rõ khoảng cách
-    không đạt cả "gần" lẫn "không gần".
+    không đạt cả "gần" lẫn "không gần". `together` thay điểm riêng khi câu hỏi nêu nhiều nơi.
     """
 
     entity: str
     text: str
     links: dict[int, Link] = field(hash=False, repr=False)
     km: float | None = None
+    together: dict[int, float] | None = field(default=None, hash=False, repr=False)
 
     @property
     def subject(self):
@@ -69,6 +70,8 @@ class Linked(Condition):
         return self.km is None or link.km <= self.km
 
     def link_score(self, listing_id: int) -> float:
+        if self.together is not None:
+            return self.together.get(listing_id, 0.0)
         link = self.links.get(listing_id)
         if link is None:
             return 0.0
@@ -141,7 +144,7 @@ class GraphSearch:
             GraphError: Không đọc được đồ thị.
         """
         self.check()
-        return tuple(self._condition(mention) for mention in mentions)
+        return near_together([self._condition(mention) for mention in mentions], mentions)
 
     def check(self) -> None:
         """Báo lỗi nếu Neo4j đang tắt hoặc giữ bản dữ liệu khác PostgreSQL."""
@@ -229,6 +232,30 @@ class GraphSearch:
             evidence = f"Cách {mention.entity.label} {number(km)} km đường chim bay{path}"
             links[listing_id] = Link(evidence, km=km)
         return links
+
+
+def near_together(conditions: Sequence[Linked], mentions: Sequence[Mention]) -> tuple[Linked, ...]:
+    """Chấm chung các nơi cần gần cùng lúc, theo nơi xa tin nhất.
+
+    Nếu lấy trung bình điểm từng nơi, tin sát một nơi mà xa nơi kia sẽ thắng tin gần vừa phải cả
+    hai. Nơi có giới hạn km do người dùng nêu đã được lọc nên vẫn chấm riêng.
+    """
+    is_shared = [
+        c.km is not None and m.km is None and c.strength is not Strength.EXCLUDED
+        for c, m in zip(conditions, mentions, strict=True)
+    ]
+    places = [c for c, shared in zip(conditions, is_shared, strict=True) if shared]
+    if len(places) < 2:
+        return tuple(conditions)
+    ids = set.intersection(*(set(c.links) for c in places))
+    farthest = {i: max(c.links[i].km for c in places) for i in ids}
+    # Hai nơi cách nhau quá xa thì không tin nào gần cả hai; khi đó lấy tin tốt nhất làm mốc.
+    scale = max(min(c.km for c in places), min(farthest.values(), default=0.0))
+    scores = {i: max(0.0, 1 - km / (2 * scale)) for i, km in farthest.items()}
+    return tuple(
+        replace(c, together=scores) if shared else c
+        for c, shared in zip(conditions, is_shared, strict=True)
+    )
 
 
 def ranking(conditions: Sequence[Linked]) -> list[int]:

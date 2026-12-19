@@ -225,6 +225,71 @@ def test_ways_to_refuse_a_type(ask, query, code):
     assert {x for c in types if c.strength is Strength.REQUIRED for x in c.codes} == HOUSES
 
 
+@pytest.mark.parametrize(
+    "refusal",
+    [
+        "chung cư thì mình không xem",
+        "chung cư thì vợ chồng mình không thích đâu",
+        "chung cư thì không cần",
+        "chung cư em xin miễn",
+        "chung cư mình bỏ qua",
+        "nói không với chung cư",
+        "mình không có nhu cầu mua chung cư",
+        "đừng đưa mình chung cư",
+        "chung cư mình không thích nhưng gần chợ thì tốt",
+    ],
+)
+def test_ways_to_refuse_a_type_with_a_subject(ask, refusal):
+    result = ask(f"mua nhà quận 7, {refusal}")
+    types = find(result, OneOf, field="property_type")
+    assert [c.codes for c in types if c.strength is Strength.EXCLUDED] == [("apartment",)]
+    assert find(result, InPlaces)[0].strength is Strength.REQUIRED
+    assert all(n.strength is Strength.PREFERRED for n in find(result, Near))
+
+
+@pytest.mark.parametrize(
+    "refusal",
+    [
+        "gần chợ quá thì thôi",
+        "gần chợ thì mình không lấy",
+        "gần chợ là mình bỏ qua",
+        "gần chợ ồn lắm mình không chịu được",
+        "không quá gần chợ",
+        "gan cho qua thi thoi",
+    ],
+)
+def test_ways_to_refuse_a_place_nearby(ask, refusal):
+    [near] = find(ask(f"nhà quận 7, {refusal}" if not refusal.isascii() else refusal), Near)
+    assert (near.category, near.strength) == ("market", Strength.EXCLUDED)
+
+
+def test_one_refusal_covers_joined_things(ask):
+    result = ask("nhà quận 7, gần chợ hay bệnh viện thì thôi")
+    assert {(n.category, n.strength) for n in find(result, Near)} == {
+        ("market", Strength.EXCLUDED),
+        ("hospital", Strength.EXCLUDED),
+    }
+    [places] = find(ask("căn hộ, quận 9 với quận 12 thì mình không ở"), InPlaces)
+    assert places.strength is Strength.EXCLUDED
+    assert {"Quận 9 cũ", "Quận 12 cũ"} <= set(places.names)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "nhà gần chợ, xa quá thì thôi",
+        "nhà gần chợ, không lấy biệt thự",
+        "nhà gần chợ mình không thích biệt thự",
+        "nhà gần chợ là mình lấy liền",
+        "nhà gần chợ, không được thì gần trường học",
+        "có nhà gần chợ không",
+    ],
+)
+def test_refusing_something_else_keeps_the_wish(ask, query):
+    markets = [n for n in find(ask(query), Near) if n.category == "market"]
+    assert [n.strength for n in markets] == [Strength.PREFERRED]
+
+
 def test_indifference_is_not_a_wish(ask):
     assert not find(ask("căn hộ có hồ bơi hay không cũng được"), HasFeature)
 

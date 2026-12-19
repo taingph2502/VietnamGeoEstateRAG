@@ -4,6 +4,7 @@ import re
 import unicodedata
 from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass, replace
+from itertools import takewhile
 
 from geoestate.domain.catalog import (
     AMENITY_CATEGORIES,
@@ -87,24 +88,48 @@ _EXCLUDE = re.compile(
     r"|cac|loai|can|nha|du an|trong|ben trong|dinh|dinh toi|ung|ua|ham|me|khoai|nhan|chiu"
     r"|gioi thieu"
     r"|goi y|dua|hien|ke|ben|ke ben|ngay|cai|may|nhung|mang|quan tam|quan tam den|tinh|bao gom"
-    r"|gom|ra|bat ky|dong vao))*\s*$"
+    r"|gom|ra|bat ky|dong vao|he|bao gio|gi|noi|canh|ve|chon|hop|hop voi|nhu cau|co nhu cau"
+    r"|hung thu(?: voi)?|voi|qua(?=\s+(?:gan|sat)|\s*$)"
+    r"|(?:dua|gui|cho|gioi thieu|goi y)\s+(?:minh|em|toi|tui)))*\s*$"
 )
 # "loại nhà mặt phố ra", "biệt thự thì thôi", "shophouse không lấy".
 _DROP_BEFORE = re.compile(r"\b(?:loai|gach|bo)\s*$")
 _DROP_AFTER = re.compile(r"\s*(?:ra|di)\b")
-_CLAUSE_END = r"\s*(?:nhe|nha|a|dau)?\s*(?:$|[,.;|])"
-_EXCLUDE_AFTER = re.compile(
-    rf"\s*thi\s+(?:thoi|mien|bo|loai|{DISLIKE}+|(?:khong|dung)(?:\s+(?:lay|mua|thich|xem|chiu|ham"
-    rf"|muon|nhan|gioi thieu|can xem))?{_CLAUSE_END})"
-    rf"|\s*(?:khong|{DISLIKE}+)\s+(?:lay|mua|thich|nhan|xem|chiu|ham|muon){_CLAUSE_END}"
+_CLAUSE_END = (
+    r"(?:\s+(?:nhe|nha|a|dau|nua|luon|(?:giup|gium|dum)(?:\s+(?:minh|em|toi|tui))?))*"
+    r"\s*(?:$|[,.;|]|(?=\s(?:vi|do|tai|nhung)\b))"
 )
+_WHO = r"(?:(?:vo chong|ca nha|nha|ben|gia dinh)\s+)?(?:minh|em|toi|tui|anh|chi|vo chong|gia dinh)"
+_REFUSED_VERB = (
+    r"(?:lay|mua|thich|nhan|xem|chiu|ham|muon|o|chon|tinh|xet|hop|kham|khoai|me|ung|ua|dam"
+    r"|gioi thieu|can xem)(?:\s+(?:toi|den|duoc|noi|quen))?"
+)
+# Lời từ chối đứng sau: "chung cư thì mình không xem", "gần chợ quá thì thôi". Phải hết vế, để
+# "không được thì 5 tỷ" hay "không thích biệt thự" không bị tính cho cụm đứng trước.
+_EXCLUDE_AFTER = re.compile(
+    r"(?P<reason>(?:\s+\w+){0,2}\s+(?:qua|lam))?(?:"
+    rf"\s*(?:thi|la)\s+(?:{_WHO}\s+)?(?:xin\s+)?(?:(?:thoi|chay|{DISLIKE}+)(?!\w)"
+    rf"|(?:mien|bo|loai){_CLAUSE_END})"
+    rf"|\s*thi\s+(?:{_WHO}\s+)?(?:khong|ko|dung)(?:\s+duoc)?{_CLAUSE_END}"
+    rf"|\s*(?:(?:thi|la)\s+)?(?:{_WHO}\s+)?(?:o\s+)?(?:khong|ko|chang|{DISLIKE}+)"
+    rf"\s+(?:{_REFUSED_VERB}|quen){_CLAUSE_END}"
+    rf"|\s*(?:(?:thi|la)\s+)?(?:cho\s+)?(?:{_WHO}\s+)?(?:xin\s+)?"
+    rf"(?:{DISLIKE}+|loai|xin (?:kieu|mien)){_CLAUSE_END})"
+)
+# Với loại nhà và khu vực, "không cần", "không quan tâm" là từ chối; với tiện ích thì là sao cũng
+# được.
+_UNWANTED_AFTER = re.compile(
+    rf"\s*(?:thi\s+)?(?:{_WHO}\s+)?(?:khong|ko)\s+(?:can|quan tam|co nhu cau){_CLAUSE_END}"
+)
+_AND = re.compile(r"\s*(?:/|&|va|hoac|hay|voi)\s*(?:(?:gan|sat|canh|o|khu)\s+)?")
 _IRRELEVANT = re.compile(
     r"\bkhong\s+(?:can|nhat thiet|quan trong|yeu cau|bat buoc|doi hoi)"
     r"(?:\s+(?:phai|co|gan|o|la))*\s*$"
 )
 _IRRELEVANT_AFTER = re.compile(
     rf"\s*(?:(?:hay|hoac)\s+khong\b(?!\s+(?:gan|co|o)\b)"
-    rf"|(?:thi\s+)?(?:khong|ko)\s+(?:can|quan trong|bat buoc|can thiet|sao){_CLAUSE_END}"
+    rf"|(?:thi\s+)?(?:{_WHO}\s+)?(?:khong|ko)\s+(?:can|quan trong|quan tam|bat buoc|can thiet"
+    rf"|sao){_CLAUSE_END}"
     r"|(?:thi\s+)?sao cung duoc)"
 )
 _PREFER = re.compile(r"\b(?:uu tien|neu duoc|mong muon|cang)\b[^,.;]*$")
@@ -123,6 +148,8 @@ _IGNORED = object()
 def _strength(low: str, start: int, end: int, default: Strength):
     """Mức độ của đoạn `low[start:end]`; `_IGNORED` nếu người dùng nói không cần."""
     before = low[:start]
+    if default is Strength.REQUIRED and _UNWANTED_AFTER.match(low, end):
+        return Strength.EXCLUDED, False
     if _IRRELEVANT.search(before) or _IRRELEVANT_AFTER.match(low, end):
         return _IGNORED, False
     is_dropped = _DROP_BEFORE.search(before) and _DROP_AFTER.match(low, end)
@@ -133,6 +160,18 @@ def _strength(low: str, start: int, end: int, default: Strength):
     if _PREFER.search(before):
         return Strength.PREFERRED, False
     return default, False
+
+
+def _is_refused(low: str, spans: Iterable[tuple[int, int]]) -> bool:
+    """Cụm đầu có bị từ chối bởi lời đứng sau nó, hoặc sau các cụm nối với nó bằng "và", "hay"."""
+    previous = None
+    for start, end in spans:
+        if previous is not None and not _AND.fullmatch(low[previous:start]):
+            return False
+        if _EXCLUDE_AFTER.match(low, end):
+            return True
+        previous = end
+    return False
 
 
 def _is_far(before: str) -> bool:
@@ -371,9 +410,12 @@ def _places(text: str, low: str, directory: PlaceDirectory) -> list[_Found]:
     groups: dict[tuple, list[tuple[PlaceHit, list[Place]]]] = {}
     previous = None
     ignored = []
-    for hit, places in _resolve(low, directory.find(text)):
+    resolved = _resolve(low, directory.find(text))
+    for number, (hit, places) in enumerate(resolved):
         strength, locked = _strength(low, hit.start, hit.end, Strength.REQUIRED)
-        if previous and _JOINED.fullmatch(low[previous[0].end : hit.start]):
+        if _is_refused(low, ((h.start, h.end) for h, _ in resolved[number:])):
+            strength, locked = Strength.EXCLUDED, False
+        elif previous and _JOINED.fullmatch(low[previous[0].end : hit.start]):
             strength, locked = previous[1]
         previous = (hit, (strength, locked))
         if strength is _IGNORED:
@@ -475,7 +517,8 @@ def _options(text: str, low: str) -> list[_Found]:
     types: dict[tuple, list[tuple[str, int, int]]] = {}
     groups = []
     previous = None  # (loại, vị trí cuối, mức độ) của cụm ngay trước
-    for hit in _OPTIONS.find(text):
+    hits = list(_OPTIONS.find(text))
+    for number, hit in enumerate(hits):
         kind, _, code = hit.value.partition(":")
         before = low[: hit.start]
         default = Strength.REQUIRED if kind in ("type", "group") else Strength.PREFERRED
@@ -486,7 +529,12 @@ def _options(text: str, low: str) -> list[_Found]:
             and _JOINED.fullmatch(low[previous[1] : hit.start])
             and not re.match(r"gan|cach", low[hit.start :])
         )
-        if chained:
+        same_kind = takewhile(
+            lambda h, prefix=f"{kind}:": h.value.startswith(prefix), hits[number:]
+        )
+        if _is_refused(low, ((h.start, h.end) for h in same_kind)):
+            strength, locked = Strength.EXCLUDED, False
+        elif chained:
             strength, locked = previous[2]
         if kind == "near" and strength is not _IGNORED and _is_far(before):
             strength, locked = Strength.EXCLUDED, False

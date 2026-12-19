@@ -12,7 +12,8 @@ from geoestate.domain.text import fold
 DISLIKE = "¬"
 
 _DISLIKES = re.compile(
-    r"\b(?:né|chê|ghét|sợ|ngại|ngán|kỵ|kị|khỏi|tránh|dị ứng(?: với)?|loại bỏ|gạt|gạch|chừa"
+    r"\b(?:né|chê|ghét|sợ|ngại|ngán|kỵ|kị|kiêng|cấm|khỏi|tránh|dị ứng(?: với)?|loại bỏ|gạt|gạch"
+    r"|chừa|chả(?=\s+(?:thích|muốn|ham|mê|khoái|hợp|lấy|mua|chịu|cần))"
     r"|bỏ(?: qua)?(?!\s+(?:ra|tiền|vốn|túi)\b))(?!\w)",
     re.IGNORECASE,
 )
@@ -94,6 +95,8 @@ def standardize(text: str) -> str:
         text = _PLAIN_DISLIKES.sub(lambda m: DISLIKE * len(m[0]), text)
         text = _PLAIN_DISTRICT.sub(lambda m: str(_PLAIN_ORDINALS[m[0]]).rjust(len(m[0])), text)
     text = _DISLIKES.sub(lambda m: DISLIKE * len(m[0]), text)
+    # Bỏ dấu thì "nhưng" lẫn với "những", mà "không thích nhưng..." là hai vế khác nhau.
+    text = re.sub(r"\bnhưng\b", ",    ", text, flags=re.IGNORECASE)
     text = _DISTRICT.sub(lambda m: str(_ORDINALS[m[0].lower()]).rjust(len(m[0])), text)
     text = re.sub(r"(?<=\d)(\s*)tỏi\b", r"\1tỷ ", text, flags=re.IGNORECASE)
     text = re.sub(r"(?<!\d)(?<!\d )\btỷ rưỡi\b", _half_billion, text, flags=re.IGNORECASE)
