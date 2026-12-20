@@ -5,9 +5,10 @@ uv run geoestate evaluate               # tập phát triển, ghi evaluation/re
 uv run geoestate evaluate --split test  # tập kiểm tra, chỉ chạy khi chốt mốc
 uv run geoestate evaluate --split extended  # bộ mở rộng, đã đo một lần trước khi sửa lỗi
 uv run geoestate evaluate --split round2    # bộ vòng 2, đã đo một lần sau khi sửa lỗi
+uv run geoestate evaluate --split round3    # bộ vòng 3, câu gần hai nơi và câu phủ định
 ```
 
-Chạy lại `extended` sẽ ghi đè báo cáo của lần đo đầu; thêm `--directory` để ghi ra nơi khác.
+Chạy lại `extended`, `round2` hay `round3` sẽ ghi đè báo cáo của lần đo đã công bố; thêm `--directory` để ghi ra nơi khác.
 
 Cần cơ sở dữ liệu dựng từ dữ liệu thật và Ollama đang chạy. Lệnh dừng với lỗi nếu một thành phần của chế độ đang đo bị tắt, để báo cáo không ghi nhầm kết quả của bản suy giảm.
 
@@ -99,7 +100,7 @@ Bốn nhóm lỗi này đã được sửa ở commit `6221040`. Từ đó, bộ
 - Mức tăng nhờ đồ thị lớn hơn lần đầu chủ yếu vì hệ thống nhận ra tên địa điểm thường xuyên hơn, còn điểm của `hybrid` thì thấp hơn.
 - `hybrid` hơn `text` 0,022 (0,009 đến 0,037) và hơn `vector` 0,018 (0,006 đến 0,030) trên cả 300 câu. Đây là so sánh phụ.
 
-### Lỗi còn lại
+### Lỗi còn lại sau vòng 2
 
 | Lỗi | Câu | Hệ thống hiểu thành |
 |---|---|---|
@@ -112,7 +113,49 @@ Bốn nhóm lỗi này đã được sửa ở commit `6221040`. Từ đó, bộ
 | "Thuận An, Bình Dương" | F239 | Cả tỉnh Bình Dương |
 | "nhà thuộc đường …" | F181 | Mất điều kiện loại nhà |
 
-Câu gần hai nơi có điểm thấp nhất (0,772) dù điều kiện lọc đúng 25/25: ở các câu điểm thấp, hệ thống nhận ra cả hai nơi, nhưng xếp hạng chưa ưu tiên đủ tin gần cả hai. Các lỗi này chưa được sửa; sửa rồi thì lại cần bộ câu mới để đo.
+Câu gần hai nơi có điểm thấp nhất (0,772) dù điều kiện lọc đúng 25/25: ở các câu điểm thấp, hệ thống nhận ra cả hai nơi, nhưng xếp hạng chưa ưu tiên đủ tin gần cả hai.
+
+Hai lỗi, phủ định hiểu ngược và xếp hạng câu gần hai nơi, đã được sửa ở commit `16c7556` và đo bằng bộ vòng 3. Các lỗi còn lại trong bảng chưa được sửa. Báo cáo vòng 2 được giữ nguyên.
+
+## Bộ vòng 3 (câu gần hai nơi và câu phủ định)
+
+### Phần đã sửa
+
+- **Gần hai nơi:** trước đây điểm của một tin là trung bình điểm của từng nơi, và mỗi loại địa điểm có ngưỡng "gần" riêng. Tin sát một nơi mà xa nơi kia vì vậy thắng tin gần vừa phải cả hai. Nay cả hai nơi dùng chung một điểm, tính theo nơi xa hơn, với ngưỡng chặt nhất trong các nơi được hỏi. Nếu hai nơi cách nhau quá xa thì ngưỡng nới theo tin tốt nhất. Công thức được chọn trong 7 cách, thử trên 50 câu gần hai nơi của bộ mở rộng và bộ vòng 2.
+- **Phủ định:** nhận thêm lời từ chối đứng sau có chủ ngữ hoặc lý do ("chung cư thì mình không xem", "gần chợ quá thì thôi"), và một lời từ chối cho nhiều thứ nối bằng "hay", "và", "với".
+
+### Kết quả
+
+200 câu mới, theo [quy tắc](../evaluation/round3.md) commit trước khi đo (`5b23a55`). Code trước (`990b6f0`) và sau khi sửa chạy trên cùng câu hỏi, mỗi bản một lần, không sửa tìm kiếm sau đó. Số liệu đầy đủ: [sau khi sửa](../evaluation/reports/round3.md), [trước khi sửa](../evaluation/reports/round3_before.md). Tính lại phần so sánh:
+
+```sh
+uv run python evaluation/compare_round3.py evaluation/reports/round3_before.md evaluation/reports/round3.md
+```
+
+| | Số câu | Trước | Sau |
+|---|---:|---:|---:|
+| Gần hai nơi, nDCG@10 (số chính 1) | 100 | 0,770 | 0,915; tăng 0,145 (0,111 đến 0,181) |
+| Có lời từ chối, đúng mọi điều kiện (số chính 2) | 69 | 29, tức 42% (31% đến 54%) | 46, tức 67% (55% đến 77%) |
+| – trong đó sót lời từ chối | 69 | 38 | 21 |
+| Câu gài, đúng mọi điều kiện (tác dụng phụ) | 31 | 24 | 26 |
+| – trong đó loại nhầm | 31 | 2 | 2 |
+
+- **Gần hai nơi:** 74 câu tăng, 7 câu giảm. Sau khi sửa, 72 câu đạt từ 0,9 và 2 câu dưới 0,5. Trong 8 câu dưới 0,75 có 5 câu thuộc khuôn "nhà nội ở gần …, nhà ngoại ở gần …, kiếm nhà ở giữa".
+- Một phần điểm mất ở nhóm này đến từ giới hạn 3 tin mỗi vị trí. Trên 50 câu cũ, giới hạn đó khiến điểm cao nhất có thể chỉ là 0,956 và 0,968.
+- **Phủ định mới sửa được một phần.** Trên các bộ cũ, code mới hiểu đúng 40/40 câu phủ định, còn trên câu mới chỉ 46/69. Mỗi cách nói mới lại cần thêm luật, nên thêm luật khó theo kịp cách nói thật.
+- Trong 21 câu sót, 18 câu bị hiểu ngược thành muốn và 3 câu bị bỏ qua. Hai câu sai còn lại (G110, G137) là do "Thủ Đức": nhãn chỉ tính phường Thủ Đức, hệ thống tính cả thành phố Thủ Đức cũ. Chúng vẫn được tính là sai theo nhãn đã chốt.
+
+### Lỗi còn lại sau vòng 3
+
+| Lỗi | Ví dụ |
+|---|---|
+| Lý do chen giữa, không có "quá", "lắm" | "gần metro ồn nên mình không lấy", "nhà mặt tiền ồn nên mình không thích" |
+| "quá" hoặc "lắm" đi với phần sau chưa có trong luật | "quận 9 xa trung tâm quá nên thôi", "quận 8 mình không thích lắm" |
+| Động từ chưa có trong luật | "không thích sống gần chợ", "không chấp nhận", "mình không về", "thì mình chịu" |
+| Từ chối gián tiếp | "ở chán rồi", "không nằm trong lựa chọn", "xin đừng giới thiệu" |
+| Từ chen giữa | "loại quận 9 giùm mình", "tránh giùm mình nhà mặt tiền", "chỉ trừ mỗi Hóc Môn" |
+| Loại nhầm trong câu gài | "không có gara cũng được", "không gần chợ thì cũng chẳng sao" |
+| Đọc nhầm giới hạn giá | "đừng cao hơn 8 tỷ" thành từ 8 tỷ trở lên |
 
 ## Kết luận về Neo4j
 
@@ -123,7 +166,7 @@ Câu gần hai nơi có điểm thấp nhất (0,772) dù điều kiện lọc �
 | Nhóm quan hệ (8 câu) | +0,326 | 0,123 đến 0,536 |
 | Mỗi nhóm còn lại | 0 | 0 đến 0 |
 
-Khoảng tin cậy nằm hẳn trên 0 nhưng rộng, vì chỉ có 8 câu. Khi ra quyết định, mức chênh là +0,310 (0,114 đến 0,520). Hai bộ 300 câu xác nhận lại, mỗi bộ có 200 câu quan hệ: +0,310 (0,226 đến 0,394) trước khi sửa lỗi và +0,543 (0,460 đến 0,620) sau khi sửa. Claude chấm bổ sung cùng hướng: +0,486 (0,295 đến 0,683) trên 14 câu quan hệ. `hybrid_graph` là chế độ mặc định.
+Khoảng tin cậy nằm hẳn trên 0 nhưng rộng, vì chỉ có 8 câu. Khi ra quyết định, mức chênh là +0,310 (0,114 đến 0,520). Hai bộ 300 câu đầu xác nhận lại, mỗi bộ có 200 câu quan hệ: +0,310 (0,226 đến 0,394) trước khi sửa lỗi và +0,543 (0,460 đến 0,620) sau khi sửa. Claude chấm bổ sung cùng hướng: +0,486 (0,295 đến 0,683) trên 14 câu quan hệ. `hybrid_graph` là chế độ mặc định.
 
 **Phép đo này chứng minh giá trị của truy vấn quan hệ, chưa chứng minh giá trị của riêng Neo4j.** Thử thay toàn bộ truy vấn Cypher bằng SQL trên các bảng có sẵn trong PostgreSQL, 17 câu quan hệ của tập phát triển trả về đúng cùng danh sách tin, cùng thứ tự; phần truy vấn quan hệ mất 24 ms so với 34 ms (trung vị). Lý do là các đường đi hiện chỉ dài hai, ba bước. Neo4j được giữ vì luật đã đạt và giai đoạn sau cần đồ thị để vẽ và gợi ý tin liên quan, không phải vì PostgreSQL không làm được.
 
