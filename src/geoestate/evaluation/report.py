@@ -24,7 +24,7 @@ _LIMITS = """## Giới hạn
 """
 
 
-_LARGE_SETS = ("extended", "round2")
+_LARGE_SETS = ("extended", "round2", "round3")
 _LARGE_SET_LIMITS = """## Giới hạn
 
 - Khuôn câu quan hệ và câu khó do Claude soạn, cũng là bên viết hệ thống. Tên địa điểm thì lấy ngẫu
@@ -110,7 +110,7 @@ def _graph_rule(evaluation: Evaluation, groups: Sequence[str]) -> list[str]:
 
 
 def _by_kind(evaluation: Evaluation, wrong: set[str]) -> list[str]:
-    """Kết quả chính của hai bộ 300 câu: câu quan hệ và câu khó tách riêng."""
+    """Kết quả chính của các bộ câu hỏi lớn: câu quan hệ và câu khó tách riêng."""
     old, new = evaluation.outcomes[Mode.HYBRID], evaluation.outcomes[Mode.HYBRID_GRAPH]
     pairs = [(a, b) for a, b in zip(old, new, strict=True) if a.ndcg is not None]
     kinds = {
@@ -162,6 +162,7 @@ _TITLES = {
     "test": "tập kiểm tra",
     "extended": "bộ mở rộng",
     "round2": "bộ vòng 2",
+    "round3": "bộ vòng 3",
 }
 
 

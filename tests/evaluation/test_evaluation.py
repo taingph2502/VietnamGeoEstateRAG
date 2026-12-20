@@ -74,19 +74,25 @@ def test_share_interval():
     assert share_interval(5, 5)[1] == 1
 
 
-@pytest.mark.parametrize("split", ["extended", "round2"])
-def test_large_question_set(split):
+@pytest.mark.parametrize(
+    ("split", "count", "relations"),
+    [("extended", 300, 200), ("round2", 300, 200), ("round3", 200, 100)],
+)
+def test_large_question_set(split, count, relations):
     questions = load_questions(QUESTIONS.with_name(f"{split}.json"))
-    assert len(questions) == 300
-    assert sum(bool(q.targets) for q in questions) == 200
+    assert len(questions) == count
+    assert sum(bool(q.targets) for q in questions) == relations
     assert {q.split for q in questions} == {split}
     assert all(q.wording for q in questions)
-    assert len({q.query for q in questions}) == 300
+    assert len({q.query for q in questions}) == count
     assert not {q.query for q in questions} & {q.query for q in load_questions(QUESTIONS)}
 
 
-def test_round2_uses_new_names_and_questions():
-    old, new = (load_questions(QUESTIONS.with_name(f"{s}.json")) for s in ("extended", "round2"))
+@pytest.mark.parametrize(
+    ("earlier", "later"), [("extended", "round2"), ("extended", "round3"), ("round2", "round3")]
+)
+def test_each_round_uses_new_names_and_questions(earlier, later):
+    old, new = (load_questions(QUESTIONS.with_name(f"{s}.json")) for s in (earlier, later))
 
     def names(questions):
         values = [v for q in questions for t in q.targets for v in t.values()]
