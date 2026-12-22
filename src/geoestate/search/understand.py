@@ -28,6 +28,7 @@ from geoestate.search.conditions import (
     Strength,
     around,
 )
+from geoestate.search.doubt import Wish, unsure
 from geoestate.search.entities import (
     Entity,
     EntityHit,
@@ -47,12 +48,14 @@ class Understanding:
         mentions: Dự án, đường, địa điểm được gọi tên.
         text: Phần chữ còn lại sau khi bỏ điều kiện lọc và từ đệm, dùng cho tìm toàn văn.
         is_rental: Người dùng hỏi thuê nhà, hệ thống không hỗ trợ.
+        unsure: Cụm chữ của người dùng không rõ là muốn hay từ chối, nên không được dùng.
     """
 
     conditions: tuple[Condition, ...]
     text: str
     mentions: tuple[Mention, ...] = ()
     is_rental: bool = False
+    unsure: tuple[str, ...] = ()
 
     def without(self, keys: Collection[str]) -> "Understanding":
         """Bỏ các điều kiện và thực thể có `key` trong danh sách."""
@@ -185,6 +188,7 @@ _NUMBER = r"(?<![\w.,])(?P<{0}>\d+(?:[.,]\d+)?)"
 _UPPER = (
     r"khong vuot qua|khong vuot|khong qua|khong hon|khong toi|khong den|toi da|duoi|it hon|nho hon"
     r"|thap hon|re hon|chua toi|chua den|nhieu nhat|cao nhat|cung lam|max|<=|<"
+    r"|(?:khong|dung)\s+(?:cao|lon|nhieu) hon"
 )
 _LOWER = r"khong duoi|it nhat|toi thieu|thap nhat|tren|tu|hon|lon hon|cao hon|min|>=|>"
 _ABOUT = r"tren duoi|loanh quanh|khoang|tam|xap xi|quanh|gan|chung|co|do|~"
@@ -695,7 +699,7 @@ def _belongs_to(entity: Entity, strength: Strength) -> BelongsTo:
     )
 
 
-def _mask(text: str, spans: Iterable[_Found]) -> str:
+def _mask(text: str, spans: Iterable[_Found | Wish]) -> str:
     characters = list(text)
     for span in spans:
         # Dấu "|" ngăn hai vế quanh đoạn đã đọc dính vào nhau.
@@ -706,12 +710,27 @@ def _mask(text: str, spans: Iterable[_Found]) -> str:
 def understand(
     query: str, directory: PlaceDirectory, index: EntityIndex | None = None
 ) -> Understanding:
-    """Đọc câu hỏi thành các điều kiện, thực thể và phần chữ còn lại."""
+    """Đọc câu hỏi thành các điều kiện, thực thể và phần chữ còn lại.
+
+    Cụm nào có thể đang bị từ chối mà không chắc thì được che đi rồi đọc lại, để hiểu nhầm nhẹ nhất
+    là thiếu một điều kiện chứ không phải làm ngược ý.
+    """
     original = unicodedata.normalize("NFC", query)
+    understanding, doubtful = _read(original, directory, index)
+    if not doubtful:
+        return understanding
+    understanding, _ = _read(_mask(original, doubtful), directory, index)
+    words = [original[w.start : w.end].strip() for w in sorted(doubtful, key=lambda w: w.start)]
+    return replace(understanding, unsure=tuple(dict.fromkeys(words)))
+
+
+def _read(
+    original: str, directory: PlaceDirectory, index: EntityIndex | None
+) -> tuple[Understanding, list[Wish]]:
     text = standardize(original)
     low = aligned_fold(text)
     if _RENT.search(low) and not _BUY.search(low) and "thuế" not in original.lower():
-        return Understanding((), "", is_rental=True)
+        return Understanding((), "", is_rental=True), []
 
     hits = index.find(original) if index else []
     pairs = [_mention(low, hit) for hit in hits]
@@ -744,8 +763,31 @@ def understand(
     names = [m.entity.name for m in mentions if m.strength is not Strength.EXCLUDED]
     rest = _FILLERS.sub(" ", rest) + " ".join(["", *names])
     words = [word.folded for word in split_words(rest) if len(word.folded) > 1]
-    return Understanding(
+    understanding = Understanding(
         conditions,
         " ".join(dict.fromkeys(words)),
         tuple(dict.fromkeys(mentions)),
+    )
+    wishes = [_wish(f) for f in places + options if not _is_any_house(low, f)]
+    wishes += [
+        Wish(hit.start, hit.end, is_excluded=m.strength is Strength.EXCLUDED)
+        for hit, m in zip(hits, mentions, strict=True)
+    ]
+    # Số không bị nghi ngờ, và "không quá 4 tỷ" không phải lời từ chối.
+    blank = _mask(text, numbers).replace("|", " ")
+    return understanding, unsure(blank, list(dict.fromkeys(wishes)))
+
+
+def _is_any_house(low: str, found: _Found) -> bool:
+    return low[found.start : found.end].strip() == "nha"
+
+
+def _wish(found: _Found) -> Wish:
+    condition = found.condition
+    return Wish(
+        found.start,
+        found.end,
+        is_excluded=condition is not None and condition.strength is Strength.EXCLUDED,
+        is_type=isinstance(condition, OneOf) and condition.field == "property_type",
+        is_ignored=condition is None,
     )

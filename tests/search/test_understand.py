@@ -290,6 +290,54 @@ def test_refusing_something_else_keeps_the_wish(ask, query):
     assert [n.strength for n in markets] == [Strength.PREFERRED]
 
 
+@pytest.mark.parametrize(
+    ("query", "words"),
+    [
+        ("nhà quận 7, chung cư không nằm trong lựa chọn của mình", ("chung cư",)),
+        ("nhà quận 7, đừng gửi chung cư cho mình", ("chung cư",)),
+        ("nhà quận 7, mình không thích sống gần chợ", ("gần chợ",)),
+        ("nhà quận 7, gần chợ ồn lắm, thôi khỏi", ("gần chợ",)),
+        ("nhà quận 7, biệt thự và shophouse xa lạ quá nên thôi", ("biệt thự", "shophouse")),
+        ("nhà quận 7, chợ Bến Thành ồn nên mình không lấy", ("chợ Bến Thành",)),
+        ("nhà quận 7, không có gara cũng được", ("gara",)),
+    ],
+)
+def test_unclear_refusals_are_neither_wanted_nor_excluded(ask, query, words):
+    result = ask(query)
+    assert result.unsure == words
+    assert [c.names for c in find(result, InPlaces)] == [("Quận 7 cũ",)]
+    assert {x for c in find(result, OneOf) for x in c.codes} == HOUSES
+    assert not find(result, Near) and not find(result, HasFeature) and not result.mentions
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "có nhà nào gần chợ không",
+        "nhà gần chợ không quá 4 tỷ",
+        "nhà gần chợ, không ngập nước",
+        "nhà gần chợ không ngập nước",
+        "nhà gần chợ vì mẹ mình không đi xa được",
+        "không biết có nhà nào gần chợ",
+        "mình ngại đi xa nên muốn nhà gần chợ",
+        "nhà gần chợ, không gần bệnh viện",
+        "nhà gần chợ, mắc quá thì thôi",
+    ],
+)
+def test_a_negation_about_something_else_raises_no_doubt(ask, query):
+    result = ask(query)
+    assert result.unsure == ()
+    markets = [n for n in find(result, Near) if n.category == "market"]
+    assert [n.strength for n in markets] == [Strength.PREFERRED]
+
+
+def test_price_limits_are_not_refusals(ask):
+    for query in ("nhà gần chợ, đừng cao hơn 8 tỷ", "nhà gần chợ đừng cao hơn 8 tỷ"):
+        result = ask(query)
+        assert find(result, InRange)[0].high == 8
+        assert find(result, Near)[0].strength is Strength.PREFERRED
+
+
 def test_indifference_is_not_a_wish(ask):
     assert not find(ask("căn hộ có hồ bơi hay không cũng được"), HasFeature)
 

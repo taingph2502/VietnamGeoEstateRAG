@@ -113,6 +113,12 @@ def test_filters_override_the_question(service):
     assert all(r.listing.property_type == "villa" for r in response.results)
 
 
+def test_unsure_words_are_reported(service):
+    response = service.search("căn hộ, mình không thích sống gần chợ")
+    assert not any("chợ" in c.label for c in response.conditions)
+    assert any("“gần chợ”" in note for note in response.notes)
+
+
 def test_rental_question_returns_no_listing(service):
     response = service.search("cho thuê căn hộ quận 7")
     assert response.results == ()

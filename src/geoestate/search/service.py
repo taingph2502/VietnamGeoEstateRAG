@@ -252,6 +252,11 @@ class SearchService:
             and condition.strength is not Strength.EXCLUDED
             and _has_shared_name(condition.names)
         ]
+        notes += [
+            f"Không chắc bạn muốn hay không muốn “{words}”, nên chưa dùng để tìm. Nếu muốn, hãy"
+            f" ghi “muốn {words}”; nếu không, hãy ghi “không {words}”"
+            for words in understanding.unsure
+        ]
         if not has_links:
             notes += [
                 f"Chưa xét được quan hệ với {mention.entity.label}, chỉ dựa vào chữ trong tin"
