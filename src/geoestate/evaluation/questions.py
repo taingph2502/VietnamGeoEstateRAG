@@ -16,6 +16,7 @@ SPLITS = {
     "extended": "extended.json",
     "round2": "round2.json",
     "round3": "round3.json",
+    "round4": "round4.json",
 }
 
 # Khóa hợp lệ của từng phần, để lỗi gõ sai không âm thầm làm mất một điều kiện.

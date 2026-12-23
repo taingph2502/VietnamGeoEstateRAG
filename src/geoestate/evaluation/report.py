@@ -24,7 +24,7 @@ _LIMITS = """## Giới hạn
 """
 
 
-_LARGE_SETS = ("extended", "round2", "round3")
+_LARGE_SETS = ("extended", "round2", "round3", "round4")
 _LARGE_SET_LIMITS = """## Giới hạn
 
 - Khuôn câu quan hệ và câu khó do Claude soạn, cũng là bên viết hệ thống. Tên địa điểm thì lấy ngẫu
@@ -163,6 +163,7 @@ _TITLES = {
     "extended": "bộ mở rộng",
     "round2": "bộ vòng 2",
     "round3": "bộ vòng 3",
+    "round4": "bộ vòng 4",
 }
 
 

@@ -76,7 +76,7 @@ def test_share_interval():
 
 @pytest.mark.parametrize(
     ("split", "count", "relations"),
-    [("extended", 300, 200), ("round2", 300, 200), ("round3", 200, 100)],
+    [("extended", 300, 200), ("round2", 300, 200), ("round3", 200, 100), ("round4", 140, 0)],
 )
 def test_large_question_set(split, count, relations):
     questions = load_questions(QUESTIONS.with_name(f"{split}.json"))
@@ -101,6 +101,15 @@ def test_each_round_uses_new_names_and_questions(earlier, later):
 
     assert not names(old) & names(new)
     assert not {fold(q.query) for q in old} & {fold(q.query) for q in new}
+
+
+def test_round4_repeats_no_earlier_question():
+    earlier = {
+        fold(q.query)
+        for name in ("queries", "extended", "round2", "round3")
+        for q in load_questions(QUESTIONS.with_name(f"{name}.json"))
+    }
+    assert not earlier & {fold(q.query) for q in load_questions(QUESTIONS.with_name("round4.json"))}
 
 
 def test_question_set():
