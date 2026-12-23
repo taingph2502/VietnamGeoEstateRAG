@@ -298,7 +298,7 @@ def test_refusing_something_else_keeps_the_wish(ask, query):
         ("nhà quận 7, mình không thích sống gần chợ", ("gần chợ",)),
         ("nhà quận 7, gần chợ ồn lắm, thôi khỏi", ("gần chợ",)),
         ("nhà quận 7, biệt thự và shophouse xa lạ quá nên thôi", ("biệt thự", "shophouse")),
-        ("nhà quận 7, chợ Bến Thành ồn nên mình không lấy", ("chợ Bến Thành",)),
+        ("nhà quận 7, chợ Bến Thành ồn nên mình không lấy", ("gần chợ Bến Thành",)),
         ("nhà quận 7, không có gara cũng được", ("gara",)),
     ],
 )
@@ -329,6 +329,18 @@ def test_a_negation_about_something_else_raises_no_doubt(ask, query):
     assert result.unsure == ()
     markets = [n for n in find(result, Near) if n.category == "market"]
     assert [n.strength for n in markets] == [Strength.PREFERRED]
+
+
+@pytest.mark.parametrize(
+    "words", ["gần chợ", "gần bệnh viện", "chung cư", "quận 9", "gara", "gần chợ Bến Thành"]
+)
+def test_the_suggested_wording_is_understood(ask, words):
+    wanted, refused = ask(f"tìm nhà, muốn {words}"), ask(f"tìm nhà, không {words}")
+    assert wanted.unsure == refused.unsure == ()
+    asked = [c for c in wanted.conditions if set(getattr(c, "codes", ())) != HOUSES]
+    assert any(c.strength is not Strength.EXCLUDED for c in asked) or wanted.mentions
+    exclusions = [c for c in refused.conditions if c.strength is Strength.EXCLUDED]
+    assert exclusions or refused.mentions[0].strength is Strength.EXCLUDED
 
 
 def test_price_limits_are_not_refusals(ask):

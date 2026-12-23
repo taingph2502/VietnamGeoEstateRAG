@@ -1,0 +1,1155 @@
+[
+ {
+  "id": "H001",
+  "group": "refusal",
+  "wording": "refusal:0",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H002",
+  "group": "refusal",
+  "wording": "refusal:1",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H003",
+  "group": "refusal",
+  "wording": "refusal:2",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H004",
+  "group": "refusal",
+  "wording": "refusal:3",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H005",
+  "group": "refusal",
+  "wording": "refusal:4",
+  "refusal": "bỏ, không báo",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H006",
+  "group": "refusal",
+  "wording": "refusal:5",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H007",
+  "group": "refusal",
+  "wording": "refusal:6",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H008",
+  "group": "refusal",
+  "wording": "refusal:7",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H009",
+  "group": "refusal",
+  "wording": "refusal:8",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H010",
+  "group": "refusal",
+  "wording": "refusal:9",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H011",
+  "group": "refusal",
+  "wording": "refusal:10",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H012",
+  "group": "refusal",
+  "wording": "refusal:11",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H013",
+  "group": "refusal",
+  "wording": "refusal:12",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H014",
+  "group": "refusal",
+  "wording": "refusal:13",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H015",
+  "group": "refusal",
+  "wording": "refusal:14",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H016",
+  "group": "refusal",
+  "wording": "refusal:15",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H017",
+  "group": "refusal",
+  "wording": "refusal:16",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H018",
+  "group": "refusal",
+  "wording": "refusal:17",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H019",
+  "group": "refusal",
+  "wording": "refusal:18",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H020",
+  "group": "refusal",
+  "wording": "refusal:19",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H021",
+  "group": "refusal",
+  "wording": "refusal:20",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H022",
+  "group": "refusal",
+  "wording": "refusal:21",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H023",
+  "group": "refusal",
+  "wording": "refusal:22",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H024",
+  "group": "refusal",
+  "wording": "refusal:23",
+  "refusal": "ngược",
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H025",
+  "group": "refusal",
+  "wording": "refusal:24",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H026",
+  "group": "refusal",
+  "wording": "refusal:25",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H027",
+  "group": "refusal",
+  "wording": "refusal:26",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H028",
+  "group": "refusal",
+  "wording": "refusal:27",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H029",
+  "group": "refusal",
+  "wording": "refusal:28",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H030",
+  "group": "refusal",
+  "wording": "refusal:29",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H031",
+  "group": "refusal",
+  "wording": "refusal:30",
+  "refusal": "bỏ, không báo",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H032",
+  "group": "refusal",
+  "wording": "refusal:31",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H033",
+  "group": "refusal",
+  "wording": "refusal:32",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H034",
+  "group": "refusal",
+  "wording": "refusal:33",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H035",
+  "group": "refusal",
+  "wording": "refusal:34",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H036",
+  "group": "refusal",
+  "wording": "refusal:35",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H037",
+  "group": "refusal",
+  "wording": "refusal:36",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H038",
+  "group": "refusal",
+  "wording": "refusal:37",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H039",
+  "group": "refusal",
+  "wording": "refusal:38",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H040",
+  "group": "refusal",
+  "wording": "refusal:39",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H041",
+  "group": "refusal",
+  "wording": "refusal:40",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H042",
+  "group": "refusal",
+  "wording": "refusal:41",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H043",
+  "group": "refusal",
+  "wording": "refusal:42",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H044",
+  "group": "refusal",
+  "wording": "refusal:43",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H045",
+  "group": "refusal",
+  "wording": "refusal:44",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H046",
+  "group": "refusal",
+  "wording": "refusal:45",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H047",
+  "group": "refusal",
+  "wording": "refusal:46",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H048",
+  "group": "refusal",
+  "wording": "refusal:47",
+  "refusal": "bỏ, không báo",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H049",
+  "group": "refusal",
+  "wording": "refusal:48",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H050",
+  "group": "refusal",
+  "wording": "refusal:49",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H051",
+  "group": "refusal",
+  "wording": "refusal:50",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H052",
+  "group": "refusal",
+  "wording": "refusal:51",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H053",
+  "group": "refusal",
+  "wording": "refusal:52",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H054",
+  "group": "refusal",
+  "wording": "refusal:53",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H055",
+  "group": "refusal",
+  "wording": "refusal:54",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H056",
+  "group": "refusal",
+  "wording": "refusal:55",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H057",
+  "group": "refusal",
+  "wording": "refusal:56",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H058",
+  "group": "refusal",
+  "wording": "refusal:57",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H059",
+  "group": "refusal",
+  "wording": "refusal:58",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H060",
+  "group": "refusal",
+  "wording": "refusal:59",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H061",
+  "group": "refusal",
+  "wording": "refusal:60",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H062",
+  "group": "refusal",
+  "wording": "refusal:61",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H063",
+  "group": "refusal",
+  "wording": "refusal:62",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H064",
+  "group": "refusal",
+  "wording": "refusal:63",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H065",
+  "group": "refusal",
+  "wording": "refusal:64",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H066",
+  "group": "refusal",
+  "wording": "refusal:65",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H067",
+  "group": "refusal",
+  "wording": "refusal:66",
+  "refusal": "ngược",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H068",
+  "group": "refusal",
+  "wording": "refusal:67",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H069",
+  "group": "refusal",
+  "wording": "refusal:68",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H070",
+  "group": "refusal",
+  "wording": "refusal:69",
+  "refusal": "đúng",
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H071",
+  "group": "no_refusal",
+  "wording": "no_refusal:0",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H072",
+  "group": "no_refusal",
+  "wording": "no_refusal:1",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H073",
+  "group": "no_refusal",
+  "wording": "no_refusal:2",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H074",
+  "group": "no_refusal",
+  "wording": "no_refusal:3",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H075",
+  "group": "no_refusal",
+  "wording": "no_refusal:4",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H076",
+  "group": "no_refusal",
+  "wording": "no_refusal:5",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H077",
+  "group": "no_refusal",
+  "wording": "no_refusal:6",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H078",
+  "group": "no_refusal",
+  "wording": "no_refusal:7",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H079",
+  "group": "no_refusal",
+  "wording": "no_refusal:8",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H080",
+  "group": "no_refusal",
+  "wording": "no_refusal:9",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H081",
+  "group": "no_refusal",
+  "wording": "no_refusal:10",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H082",
+  "group": "no_refusal",
+  "wording": "no_refusal:11",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H083",
+  "group": "no_refusal",
+  "wording": "no_refusal:12",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H084",
+  "group": "no_refusal",
+  "wording": "no_refusal:13",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H085",
+  "group": "no_refusal",
+  "wording": "no_refusal:14",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H086",
+  "group": "no_refusal",
+  "wording": "no_refusal:15",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H087",
+  "group": "no_refusal",
+  "wording": "no_refusal:16",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H088",
+  "group": "no_refusal",
+  "wording": "no_refusal:17",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H089",
+  "group": "no_refusal",
+  "wording": "no_refusal:18",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H090",
+  "group": "no_refusal",
+  "wording": "no_refusal:19",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H091",
+  "group": "no_refusal",
+  "wording": "no_refusal:20",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H092",
+  "group": "no_refusal",
+  "wording": "no_refusal:21",
+  "refusal": null,
+  "lost": [
+   "type"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H093",
+  "group": "no_refusal",
+  "wording": "no_refusal:22",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H094",
+  "group": "no_refusal",
+  "wording": "no_refusal:23",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H095",
+  "group": "no_refusal",
+  "wording": "no_refusal:24",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H096",
+  "group": "no_refusal",
+  "wording": "no_refusal:25",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H097",
+  "group": "no_refusal",
+  "wording": "no_refusal:26",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H098",
+  "group": "no_refusal",
+  "wording": "no_refusal:27",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H099",
+  "group": "no_refusal",
+  "wording": "no_refusal:28",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H100",
+  "group": "no_refusal",
+  "wording": "no_refusal:29",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H101",
+  "group": "no_refusal",
+  "wording": "no_refusal:30",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H102",
+  "group": "no_refusal",
+  "wording": "no_refusal:31",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H103",
+  "group": "no_refusal",
+  "wording": "no_refusal:32",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H104",
+  "group": "no_refusal",
+  "wording": "no_refusal:33",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H105",
+  "group": "no_refusal",
+  "wording": "no_refusal:34",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H106",
+  "group": "no_refusal",
+  "wording": "no_refusal:35",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H107",
+  "group": "no_refusal",
+  "wording": "no_refusal:36",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H108",
+  "group": "no_refusal",
+  "wording": "no_refusal:37",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H109",
+  "group": "no_refusal",
+  "wording": "no_refusal:38",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H110",
+  "group": "no_refusal",
+  "wording": "no_refusal:39",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H111",
+  "group": "no_refusal",
+  "wording": "no_refusal:40",
+  "refusal": null,
+  "lost": [
+   "near",
+   "place"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H112",
+  "group": "no_refusal",
+  "wording": "no_refusal:41",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H113",
+  "group": "no_refusal",
+  "wording": "no_refusal:42",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H114",
+  "group": "no_refusal",
+  "wording": "no_refusal:43",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H115",
+  "group": "no_refusal",
+  "wording": "no_refusal:44",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H116",
+  "group": "no_refusal",
+  "wording": "no_refusal:45",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H117",
+  "group": "no_refusal",
+  "wording": "no_refusal:46",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H118",
+  "group": "no_refusal",
+  "wording": "no_refusal:47",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H119",
+  "group": "no_refusal",
+  "wording": "no_refusal:48",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H120",
+  "group": "no_refusal",
+  "wording": "no_refusal:49",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H121",
+  "group": "no_refusal",
+  "wording": "no_refusal:50",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H122",
+  "group": "no_refusal",
+  "wording": "no_refusal:51",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H123",
+  "group": "no_refusal",
+  "wording": "no_refusal:52",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H124",
+  "group": "no_refusal",
+  "wording": "no_refusal:53",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H125",
+  "group": "no_refusal",
+  "wording": "no_refusal:54",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H126",
+  "group": "no_refusal",
+  "wording": "no_refusal:55",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H127",
+  "group": "no_refusal",
+  "wording": "no_refusal:56",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H128",
+  "group": "no_refusal",
+  "wording": "no_refusal:57",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H129",
+  "group": "no_refusal",
+  "wording": "no_refusal:58",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H130",
+  "group": "no_refusal",
+  "wording": "no_refusal:59",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H131",
+  "group": "no_refusal",
+  "wording": "no_refusal:60",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H132",
+  "group": "no_refusal",
+  "wording": "no_refusal:61",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H133",
+  "group": "no_refusal",
+  "wording": "no_refusal:62",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H134",
+  "group": "no_refusal",
+  "wording": "no_refusal:63",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H135",
+  "group": "no_refusal",
+  "wording": "no_refusal:64",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H136",
+  "group": "no_refusal",
+  "wording": "no_refusal:65",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H137",
+  "group": "no_refusal",
+  "wording": "no_refusal:66",
+  "refusal": null,
+  "lost": [
+   "feature"
+  ],
+  "unsure": []
+ },
+ {
+  "id": "H138",
+  "group": "no_refusal",
+  "wording": "no_refusal:67",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H139",
+  "group": "no_refusal",
+  "wording": "no_refusal:68",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ },
+ {
+  "id": "H140",
+  "group": "no_refusal",
+  "wording": "no_refusal:69",
+  "refusal": null,
+  "lost": [],
+  "unsure": []
+ }
+]

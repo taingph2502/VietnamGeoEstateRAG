@@ -6,6 +6,7 @@ uv run geoestate evaluate --split test  # tập kiểm tra, chỉ chạy khi ch�
 uv run geoestate evaluate --split extended  # bộ mở rộng, đã đo một lần trước khi sửa lỗi
 uv run geoestate evaluate --split round2    # bộ vòng 2, đã đo một lần sau khi sửa lỗi
 uv run geoestate evaluate --split round3    # bộ vòng 3, câu gần hai nơi và câu phủ định
+uv run python evaluation/refusals.py evaluation/round4.json <file>  # bộ vòng 4, lời từ chối
 ```
 
 Chạy lại `extended`, `round2` hay `round3` sẽ ghi đè báo cáo của lần đo đã công bố; thêm `--directory` để ghi ra nơi khác.
@@ -143,7 +144,7 @@ uv run python evaluation/compare_round3.py evaluation/reports/round3_before.md e
 - **Gần hai nơi:** 74 câu tăng, 7 câu giảm. Sau khi sửa, 72 câu đạt từ 0,9 và 2 câu dưới 0,5. Trong 8 câu dưới 0,75 có 5 câu thuộc khuôn "nhà nội ở gần …, nhà ngoại ở gần …, kiếm nhà ở giữa".
 - Một phần điểm mất ở nhóm này đến từ giới hạn 3 tin mỗi vị trí. Trên 50 câu cũ, giới hạn đó khiến điểm cao nhất có thể chỉ là 0,956 và 0,968.
 - **Phủ định mới sửa được một phần.** Trên các bộ cũ, code mới hiểu đúng 40/40 câu phủ định, còn trên câu mới chỉ 46/69. Mỗi cách nói mới lại cần thêm luật, nên thêm luật khó theo kịp cách nói thật.
-- Trong 21 câu sót, 18 câu bị hiểu ngược thành muốn và 3 câu bị bỏ qua. Hai câu sai còn lại (G110, G137) là do "Thủ Đức": nhãn chỉ tính phường Thủ Đức, hệ thống tính cả thành phố Thủ Đức cũ. Chúng vẫn được tính là sai theo nhãn đã chốt.
+- Trong 21 câu sót, 19 câu bị hiểu ngược thành muốn và 2 câu bị bỏ qua. Hai câu sai còn lại (G110, G137) là do "Thủ Đức": nhãn chỉ tính phường Thủ Đức, hệ thống tính cả thành phố Thủ Đức cũ. Chúng vẫn được tính là sai theo nhãn đã chốt.
 
 ### Lỗi còn lại sau vòng 3
 
@@ -156,6 +157,51 @@ uv run python evaluation/compare_round3.py evaluation/reports/round3_before.md e
 | Từ chen giữa | "loại quận 9 giùm mình", "tránh giùm mình nhà mặt tiền", "chỉ trừ mỗi Hóc Môn" |
 | Loại nhầm trong câu gài | "không có gara cũng được", "không gần chợ thì cũng chẳng sao" |
 | Đọc nhầm giới hạn giá | "đừng cao hơn 8 tỷ" thành từ 8 tỷ trở lên |
+
+## Bộ vòng 4 (khi không chắc là muốn hay từ chối)
+
+### Cách làm
+
+Luật chỉ nhận được những lời từ chối đã biết. Từ commit `ab2b527`, sau khi đọc xong câu hỏi, hệ thống tìm các lời phủ định mà chưa luật nào giải thích được ([`doubt.py`](../src/geoestate/search/doubt.py)). Thứ nào đứng gần lời phủ định như vậy thì không được coi là muốn, cũng không bị loại. Người dùng thấy lời báo "Không chắc bạn muốn hay không muốn “gần chợ”…" kèm cách viết lại cho rõ.
+
+Các chữ phủ định vô hại được bỏ qua: câu hỏi có "không" ở cuối, "không quá 4 tỷ", "không ngập nước", "không ngại". Giá, diện tích và số phòng không bị nghi ngờ.
+
+### Kết quả
+
+140 câu viết tay mới, theo [quy tắc](../evaluation/round4.md) commit trước khi đo (`d24dc0e`). Code trước (`6137181`) và sau (`ab2b527`) chạy trên cùng câu hỏi, mỗi bản một lần. Trong ngoặc là khoảng tin cậy 95%.
+
+| | Số câu | Trước | Sau |
+|---|---:|---:|---:|
+| Từ chối bị hiểu ngược (số chính 1, lợi ích) | 70 | 37, tức 53% (41% đến 64%) | 14, tức 20% (12% đến 31%) |
+| Từ chối được loại đúng | 70 | 30 | 30 |
+| Bỏ qua, có báo | 70 | 0 | 23 |
+| Bỏ qua, không báo | 70 | 3 | 3 |
+| Câu gài mất một mong muốn thật (số chính 2, cái giá) | 70 | 3, tức 4% (1% đến 12%) | 5, tức 7% (3% đến 16%) |
+
+- Cả 23 câu bớt hiểu ngược đều chuyển thành "bỏ qua, có báo". Hệ thống không hiểu thêm lời từ chối nào, chỉ bớt làm ngược ý.
+- Cái giá là 2 câu gài: "giá nào cũng được miễn gần metro" và "loại 1 phòng ngủ gần metro" đều mất điều kiện gần metro. Cả hai có lời báo.
+- Hai câu gài khác có lời báo thừa nhưng không mất mong muốn nào.
+- Trên các bộ trước, vốn đã dùng để chỉnh bước này, không câu nào còn bị hiểu ngược. Con số 20% trên câu mới mới là số nên tin.
+- Hai tập của bộ gốc giữ nguyên mọi điểm chất lượng.
+
+Sau khi đo, lời báo được sửa để luôn ghi "gần bệnh viện" thay vì có lúc chỉ ghi "bệnh viện". Chạy lại cho thấy phân loại của cả 140 câu không đổi.
+
+Tính lại phần so sánh:
+
+```sh
+uv run python evaluation/compare_refusals.py evaluation/reports/round4_before.json evaluation/reports/round4.json
+```
+
+### Lỗi còn lại sau vòng 4
+
+| Vì sao vẫn hiểu ngược | Ví dụ |
+|---|---|
+| Không có chữ phủ định nào | "Hóc Môn thì xa quá", "gần chợ là điểm trừ lớn", "chung cư thì cho mình rút lui", "dẹp chung cư qua một bên" |
+| Có chữ phủ định nhưng câu đi vòng | "không muốn mở cửa ra là thấy chợ", "đã từng sống sát chợ nên không muốn lặp lại" |
+| Chỗ đặt hoặc từ sau chữ phủ định chưa được nhận | "không quen ở chung cư", "đừng ai gửi chung cư nữa", "Dĩ An xa chỗ làm nên mình không về đó" |
+| Chỉ nghi một trong hai thứ | "mình chê cả gần chợ lẫn gần bệnh viện" |
+
+Nhóm đầu không thể bắt bằng cách tìm chữ phủ định; muốn hiểu thì cần một model đọc nghĩa của câu.
 
 ## Kết luận về Neo4j
 

@@ -720,8 +720,15 @@ def understand(
     if not doubtful:
         return understanding
     understanding, _ = _read(_mask(original, doubtful), directory, index)
-    words = [original[w.start : w.end].strip() for w in sorted(doubtful, key=lambda w: w.start)]
-    return replace(understanding, unsure=tuple(dict.fromkeys(words)))
+    names = [_name(original, w) for w in sorted(doubtful, key=lambda w: w.start)]
+    return replace(understanding, unsure=tuple(dict.fromkeys(names)))
+
+
+def _name(original: str, wish: Wish) -> str:
+    """Tên để báo lại; ghép với "muốn" hay "không" thì thành câu mà hệ thống đọc được."""
+    words = original[wish.start : wish.end].strip()
+    has_cue = re.match(r"(?:gan|sat|canh|cach)\b", aligned_fold(words))
+    return f"gần {words}" if wish.is_near and not has_cue else words
 
 
 def _read(
@@ -770,7 +777,12 @@ def _read(
     )
     wishes = [_wish(f) for f in places + options if not _is_any_house(low, f)]
     wishes += [
-        Wish(hit.start, hit.end, is_excluded=m.strength is Strength.EXCLUDED)
+        Wish(
+            hit.start,
+            hit.end,
+            is_excluded=m.strength is Strength.EXCLUDED,
+            is_near=m.relation is Relation.NEAR,
+        )
         for hit, m in zip(hits, mentions, strict=True)
     ]
     # Số không bị nghi ngờ, và "không quá 4 tỷ" không phải lời từ chối.
@@ -789,5 +801,6 @@ def _wish(found: _Found) -> Wish:
         found.end,
         is_excluded=condition is not None and condition.strength is Strength.EXCLUDED,
         is_type=isinstance(condition, OneOf) and condition.field == "property_type",
+        is_near=isinstance(condition, Near),
         is_ignored=condition is None,
     )

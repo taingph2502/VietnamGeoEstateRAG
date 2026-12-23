@@ -28,7 +28,9 @@ Người mua nhà nghĩ bằng câu như "căn hộ 2 phòng ngủ khoảng 4 t�
 
 Đây là lần đo thứ hai. Lần đầu, với [300 câu khác](evaluation/reports/extended.md), hệ thống chỉ đạt 0,746 và hiểu đúng 74% câu khó. Các lỗi tìm thấy đã được sửa, rồi đo lại bằng bộ câu mới này. Claude viết cả luật hiểu câu hỏi lẫn câu hỏi, nên câu của người mua thật có thể cho điểm thấp hơn.
 
-Sau đó, hai điểm yếu nhất được sửa và đo riêng trên [200 câu mới khác](evaluation/round3.md), so code trước và sau trên cùng câu hỏi. Câu gần hai nơi tăng từ 0,770 lên **0,915**. Câu có lời từ chối, như "gần chợ là mình không mua", tăng từ 42% lên **67%** số câu hiểu đúng; đây vẫn là điểm yếu lớn nhất của hệ thống.
+Sau đó, hai điểm yếu nhất được sửa và đo riêng trên [200 câu mới khác](evaluation/round3.md), so code trước và sau trên cùng câu hỏi. Câu gần hai nơi tăng từ 0,770 lên **0,915**. Câu có lời từ chối, như "gần chợ là mình không mua", tăng từ 42% lên **67%** số câu hiểu đúng.
+
+Lời từ chối nói theo cách lạ vẫn là điểm yếu lớn nhất. Khi không chắc, hệ thống không coi thứ đó là điều muốn và báo cho người dùng. Trên [140 câu mới cố ý chọn khó](evaluation/round4.md), tỷ lệ bị hiểu ngược giảm từ 53% xuống **20%**.
 
 **Dữ liệu**, đếm trên toàn bộ 3.857 tin:
 
@@ -219,6 +221,7 @@ Mỗi thành phần tìm kiếm phải chứng minh đóng góp bằng số đo.
 - **Bộ mở rộng, 300 câu** viết sau khi hệ thống đã xong: 200 câu quan hệ với tên lấy ngẫu nhiên, 100 câu khó viết tay. [Quy tắc đo](evaluation/extended.md) được commit trước, rồi chạy đúng một lần. Sau đó bộ này được dùng để sửa lỗi, nên không còn là bộ kiểm tra độc lập.
 - **Bộ vòng 2, 300 câu** cùng cơ cấu, với khuôn câu, câu khó và tên địa điểm mới (trừ các ga metro). [Quy tắc đo](evaluation/round2.md) cũng được commit trước, và cũng chỉ chạy một lần.
 - **Bộ vòng 3, 200 câu** chỉ gồm câu gần hai nơi (100) và câu phủ định (100), để đo riêng phần sửa sau vòng 2. Hai bản code trước và sau chạy trên cùng câu hỏi, mỗi bản một lần, theo [quy tắc](evaluation/round3.md) commit trước.
+- **Bộ vòng 4, 140 câu** gồm 70 câu có lời từ chối và 70 câu gài, để đo lợi ích và cái giá của việc bỏ qua điều không chắc. Cách chạy giống vòng 3, theo [quy tắc](evaluation/round4.md) commit trước.
 - **Nhãn tự động** tính thẳng từ bảng tin, không gọi code tìm kiếm, không đọc Neo4j, và chốt trước khi chạy.
 - **Bốn chế độ** chạy trên cùng câu hỏi và cùng bộ lọc, để thấy riêng đóng góp của từng nhánh.
 - **Khoảng tin cậy 95%** bằng bootstrap theo cặp câu hỏi cho mọi so sánh; ở hai bộ 300 câu thì lấy mẫu theo khuôn câu.
@@ -261,7 +264,16 @@ Kết quả bộ vòng 3, đo riêng phần sửa sau vòng 2:
 | Có lời từ chối, hiểu đúng mọi điều kiện | 69 | 29 câu (42%) | **46 câu (67%**, 55% đến 77%) |
 | Câu gài: có chữ phủ định nhưng không từ chối | 31 | 24 câu | 26 câu |
 
-Trong 69 câu có lời từ chối, 21 câu vẫn bị bỏ sót lời từ chối, và 18 câu trong đó bị hiểu ngược thành muốn. Bộ này cố ý dùng nhiều cách nói hiếm, nên tỷ lệ thấp hơn 18/20 của bộ vòng 2.
+Trong 69 câu có lời từ chối, 21 câu vẫn bị bỏ sót lời từ chối, và 19 câu trong đó bị hiểu ngược thành muốn. Bộ này cố ý dùng nhiều cách nói hiếm, nên tỷ lệ thấp hơn 18/20 của bộ vòng 2.
+
+Kết quả bộ vòng 4, sau khi thêm bước bỏ qua điều không chắc:
+
+| Điều đo được | Số câu | Trước | Sau |
+|---|---:|---:|---:|
+| Lời từ chối bị hiểu ngược thành muốn | 70 | 37 câu (53%) | **14 câu (20%**, 12% đến 31%) |
+| Lời từ chối được loại đúng | 70 | 30 câu | 30 câu |
+| Không chắc nên bỏ qua, có báo người dùng | 70 | 0 câu | 23 câu |
+| Câu gài mất một mong muốn thật (cái giá) | 70 | 3 câu | 5 câu |
 
 Trên tập kiểm tra gốc, `hybrid_graph` đạt 0,975 với 61 câu và 0,949 với 8 câu quan hệ. Hai số này được giữ trong báo cáo để so sánh.
 
@@ -274,7 +286,7 @@ Trên tập kiểm tra gốc, `hybrid_graph` đạt 0,975 với 61 câu và 0,94
 | Nhánh đồ thị có đáng giữ? | **Có**, cho câu hỏi quan hệ | +0,543 (0,460 đến 0,620) trên 200 câu mới; lần đo đầu +0,310 trên 200 câu khác |
 | Gộp toàn văn với vector có tốt hơn từng cách? | **Có, nhưng ít**, trên cả hai bộ 300 câu | Bộ vòng 2: hơn `text` 0,022 (0,009 đến 0,037), hơn `vector` 0,018 (0,006 đến 0,030); bộ gốc chưa phân biệt được |
 | Vector có giúp với ý như "yên tĩnh", "thoáng mát"? | **Có dấu hiệu**, khi chấm riêng 16 câu ngữ nghĩa | `hybrid` hơn `text` 0,101 (0,018 đến 0,206), đo trước khi sửa luật hiểu câu hỏi |
-| Luật hiểu câu hỏi có dùng được với cách nói mới? | **Phần lớn**, sau khi sửa | 93/100 câu khó mới (86% đến 97%); trước khi sửa là 74/100 trên bộ câu khác. Riêng lời từ chối nói theo cách hiếm chỉ đúng 46/69 |
+| Luật hiểu câu hỏi có dùng được với cách nói mới? | **Phần lớn**, sau khi sửa | 93/100 câu khó mới (86% đến 97%); trước khi sửa là 74/100 trên bộ câu khác. Riêng lời từ chối nói theo cách hiếm chỉ đúng 46/69 ở vòng 3 và 30/70 ở vòng 4 |
 | Có bắt buộc phải là Neo4j? | **Không**, ở quy mô này | Viết lại bằng SQL cho đúng cùng kết quả trên 17 câu phát triển, 24 ms so với 34 ms |
 
 Dòng cuối là kết quả bất lợi cho thiết kế đã chọn, nhưng được giữ lại trong báo cáo: phép đo chứng minh giá trị của **truy vấn quan hệ**, không phải của riêng Neo4j. Neo4j vẫn được dùng vì đã đạt luật đặt trước và còn phục vụ hình đồ thị, tin liên quan.
@@ -283,11 +295,11 @@ Dòng cuối là kết quả bất lợi cho thiết kế đã chọn, nhưng đ
 
 - Nhãn dùng cùng trường dữ liệu với bộ lọc. Điểm cao cho thấy hệ thống hiểu đúng câu hỏi và lấy đúng dữ liệu, chưa cho thấy người mua hài lòng.
 - Nhãn quan hệ và đồ thị cùng xuất phát từ tọa độ, nên phép đo có lợi cho đồ thị.
-- Khuôn câu và câu khó của cả ba bộ lớn do Claude soạn, cũng là bên viết hệ thống; bộ vòng 2 và vòng 3 còn được soạn sau khi sửa luật. Câu của người mua thật có thể khó hơn. Mỗi loại câu quan hệ chỉ có 5 đến 20 khuôn, nên số của từng loại chỉ để tham khảo.
+- Khuôn câu và câu khó của cả bốn bộ lớn do Claude soạn, cũng là bên viết hệ thống; các bộ từ vòng 2 còn được soạn sau khi sửa luật. Câu của người mua thật có thể khó hơn. Mỗi loại câu quan hệ chỉ có 5 đến 20 khuôn, nên số của từng loại chỉ để tham khảo.
 - Phần chấm câu ngữ nghĩa do Claude thực hiện, cũng là bên viết hệ thống, nên có thể thiên lệch.
 - 12/12 lượt kịch bản chat là kiểm tra cơ bản. Với cỡ mẫu này, tỷ lệ đạt thật có thể chỉ khoảng 76%. Kịch bản cũng không chấm độ hay của lời tư vấn.
 
-Phương pháp đầy đủ: [docs/evaluation.md](docs/evaluation.md). Số liệu gốc: [bộ vòng 3](evaluation/reports/round3.md) và [bản trước khi sửa](evaluation/reports/round3_before.md), [bộ vòng 2](evaluation/reports/round2.md), [bộ mở rộng](evaluation/reports/extended.md), [tập kiểm tra](evaluation/reports/test.md), [tập phát triển](evaluation/reports/dev.md), [chấm bổ sung](evaluation/reports/judgments.md), [kịch bản chat](evaluation/reports/chat.md).
+Phương pháp đầy đủ: [docs/evaluation.md](docs/evaluation.md). Số liệu gốc: bộ vòng 4 [sau](evaluation/reports/round4.json) và [trước khi sửa](evaluation/reports/round4_before.json), [bộ vòng 3](evaluation/reports/round3.md) và [bản trước khi sửa](evaluation/reports/round3_before.md), [bộ vòng 2](evaluation/reports/round2.md), [bộ mở rộng](evaluation/reports/extended.md), [tập kiểm tra](evaluation/reports/test.md), [tập phát triển](evaluation/reports/dev.md), [chấm bổ sung](evaluation/reports/judgments.md), [kịch bản chat](evaluation/reports/chat.md).
 
 ## Cấu hình
 

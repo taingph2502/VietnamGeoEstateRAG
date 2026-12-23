@@ -19,6 +19,7 @@ class Wish:
     end: int
     is_excluded: bool = False
     is_type: bool = False
+    is_near: bool = False
     is_ignored: bool = False  # Người dùng nói không cần
 
 
