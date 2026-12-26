@@ -11,5 +11,4 @@ export type Related = Schemas["RelatedOut"];
 export type Graph = Schemas["GraphPicture"];
 export type FilterOptions = Schemas["FiltersOut"];
 export type Provider = Schemas["ProviderOut"];
-export type Option = Schemas["OptionOut"];
 export type ApiProblem = Schemas["ErrorOut"];

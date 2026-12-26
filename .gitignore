@@ -16,11 +16,6 @@ __pycache__/
 .ruff_cache/
 /dist/
 
-# Web
-node_modules/
-.next/
-*.tsbuildinfo
-
 # Máy cá nhân
 .claude/settings.local.json
 .DS_Store

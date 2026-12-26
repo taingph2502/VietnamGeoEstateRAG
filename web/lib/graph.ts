@@ -3,7 +3,7 @@ import type { Graph } from "./types";
 
 type Node = Graph["nodes"][number];
 
-export interface GraphLayout {
+interface GraphLayout {
   amenities: { node: Node; km: number; byRoad: boolean }[];
   places: Node[];
   others: { node: Node; placeIds: string[]; sharedAmenities: number }[];

@@ -77,7 +77,7 @@ def _summary(outcomes: list[Outcome]) -> list[str]:
 
 
 def _graph_rule(evaluation: Evaluation, groups: Sequence[str]) -> list[str]:
-    """Luật giữ Neo4j trong tìm kiếm, mục 8.5 của SPEC."""
+    """Luật giữ Neo4j trong tìm kiếm, mục 7.5 của SPEC."""
     rows, kept = [], True
     for group in groups:
         pairs = [

@@ -2,7 +2,7 @@
 import { areaText, distance, number, placeText, priceText, unitPrice } from "./format";
 import type { Listing } from "./types";
 
-export interface CompareRow {
+interface CompareRow {
   name: string;
   values: string[];
   /** Vị trí các tin tốt nhất; rỗng khi mọi tin bằng nhau hoặc dòng không xếp hạng được. */

@@ -37,7 +37,7 @@ services:
       timeout: 5s
       retries: 15
 
-  # Chỉ dùng CPU: không khai báo GPU.
+  # Mặc định chạy bằng CPU; muốn dùng GPU thì thêm docker-compose.gpu.yml.
   ollama:
     image: ollama/ollama:0.19.0
     ports:

@@ -76,7 +76,7 @@ export const llmStore = createStore<LlmSettings | null>(
     isObject(value) && ["provider", "key", "model"].every((k) => typeof value[k] === "string"),
 );
 
-export interface Conversation {
+interface Conversation {
   messages: ChatMessage[];
   /** Tin đang hiển thị, theo thứ tự trên màn hình. */
   listings: Listing[];
