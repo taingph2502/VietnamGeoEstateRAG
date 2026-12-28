@@ -12,7 +12,7 @@ Người mua nhà nghĩ bằng câu như "căn hộ 2 phòng ngủ khoảng 4 t�
 
 ![Trang kết quả: các điều kiện hệ thống hiểu được từ câu hỏi, và lý do chọn từng tin](docs/search.png)
 
-*Ảnh chụp với dữ liệu mẫu của dự án.*
+*Ảnh chụp với dữ liệu mẫu: tin tự viết, kèm [ảnh minh họa giấy phép CC0](data/LICENSE.md#ảnh-minh-họa-của-tin-mẫu), không phải nhà thật đang bán.*
 
 **Mục lục:** [Kết quả](#kết-quả) · [Chức năng](#chức-năng) · [Chạy thử](#chạy-thử) · [Cách sử dụng](#cách-sử-dụng) · [Kiến trúc](#kiến-trúc) · [Quy trình xử lý](#quy-trình-xử-lý) · [Đánh giá](#đánh-giá) · [Cấu hình](#cấu-hình) · [Giới hạn](#giới-hạn) · [Phát triển](#phát-triển) · [Giấy phép](#giấy-phép)
 
@@ -359,7 +359,7 @@ Người dùng chọn nhà cung cấp và nhập khóa trên trang Tư vấn; đ
 
 - Tiện nghi lấy từ chữ trong tin. Tin không nhắc tới hồ bơi chưa chắc là không có.
 - Khoảng cách tới địa điểm có tên tính theo đường chim bay.
-- Ảnh tải thẳng từ trang nguồn; nguồn gỡ ảnh thì web hiện hình vẽ thay thế.
+- Ảnh của tin thật tải thẳng từ trang nguồn; tin không có ảnh hoặc nguồn đã gỡ thì web hiện hình vẽ thay thế.
 
 **Vận hành**
 

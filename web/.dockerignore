@@ -2,6 +2,7 @@
 !app
 !components
 !lib
+!public
 !package.json
 !package-lock.json
 !next.config.ts

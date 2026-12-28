@@ -112,6 +112,25 @@ def test_phone_numbers_are_gone(sample):
     assert not [i.id for i in sample.listings if "0900" in i.title + i.description]
 
 
+def test_only_web_and_bundled_images_are_kept(sample_dir, tmp_path):
+    line = (sample_dir / "listings.jsonl").read_text(encoding="utf-8").splitlines()[0]
+    kept = ["https://example.com/a.jpg", "/mau/bep.webp"]
+    dropped = ["//example.com/a.jpg", "/mau/../tu-van", "/da-luu", "data:image/png,x"]
+    raw = json.loads(line) | {"image_urls": json.dumps(kept + dropped + kept)}
+    path = tmp_path / "listings.jsonl"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    assert clean(path)[0].image_urls == kept
+
+
+def test_sample_images_are_bundled_and_credited(sample, sample_dir):
+    used = {url for item in sample.listings for url in item.image_urls}
+    public = sample_dir.parents[1] / "web" / "public"
+    bundled = {f"/mau/{path.name}" for path in (public / "mau").iterdir()}
+    credits = (sample_dir.parent / "LICENSE.md").read_text(encoding="utf-8")
+    assert used == bundled
+    assert not [url for url in bundled if f"`{url.removeprefix('/mau/')}`" not in credits]
+
+
 def test_unknown_property_type_stops_the_pipeline(sample_dir, tmp_path):
     line = (sample_dir / "listings.jsonl").read_text(encoding="utf-8").splitlines()[0]
     raw = json.loads(line) | {"real_estate_type": "Đất nền"}

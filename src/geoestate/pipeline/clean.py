@@ -31,6 +31,8 @@ _PHONE = re.compile(
 )
 _NEGATION = re.compile(r"\b(?:không|chưa)(?:\s+có)?\s*$", re.IGNORECASE)
 _STREET = re.compile(r"(?:Đường|Phố)\s+(.+)")
+# Ảnh trên web, hoặc ảnh minh họa của tin mẫu nằm sẵn trong web/public/mau.
+_IMAGE_URL = re.compile(r"https?://.+|/mau/[\w-]+\.webp")
 
 
 def parse_number(text: str | None) -> float | None:
@@ -160,7 +162,9 @@ def parse_listing(raw: dict) -> Listing:
             else None
         ),
         location=(float(latitude), float(longitude)) if latitude and longitude else None,
-        image_urls=[u for u in dict.fromkeys(_json(raw["image_urls"], [])) if u.startswith("http")],
+        image_urls=[
+            url for url in dict.fromkeys(_json(raw["image_urls"], [])) if _IMAGE_URL.fullmatch(url)
+        ],
         posted_on=_date(raw["posted_date"]),
         expires_on=_date(raw["expiry_date"]),
         flags=flags,
