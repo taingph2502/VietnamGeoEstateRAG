@@ -1,14 +1,10 @@
-# Bí mật
 .env
 .env.*
 !.env.example
 
-# Dữ liệu thật và bản cũ: không bao giờ commit
-/references/
 /data/raw/
 /data/build/
 
-# Python
 .venv/
 __pycache__/
 *.py[cod]
@@ -16,6 +12,7 @@ __pycache__/
 .ruff_cache/
 /dist/
 
-# Máy cá nhân
+tests/
+
 .claude/settings.local.json
 .DS_Store

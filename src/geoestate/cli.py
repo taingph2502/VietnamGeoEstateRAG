@@ -24,7 +24,6 @@ from geoestate.evaluation.run import evaluate
 from geoestate.graph import open_graph
 from geoestate.pipeline.build import build
 from geoestate.pipeline.models import PipelineError
-from geoestate.pipeline.prepare import prepare
 from geoestate.search.rank import Weights
 from geoestate.search.service import Mode, SearchService, open_service
 
@@ -34,9 +33,6 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(required=True)
 
     data = commands.add_parser("data", help="Dữ liệu").add_subparsers(required=True)
-    prepare_command = data.add_parser("prepare", help="Chép dữ liệu thô từ dự án cũ")
-    prepare_command.add_argument("--source", type=Path, default=Path("references/CS2307"))
-    prepare_command.set_defaults(run=_prepare)
     build_command = data.add_parser("build", help="Dựng lại cơ sở dữ liệu")
     build_command.add_argument("--sample", action="store_true", help="Dùng data/sample")
     build_command.set_defaults(run=_build)
@@ -81,11 +77,6 @@ def _parser() -> argparse.ArgumentParser:
     chat_command.add_argument("--directory", type=Path, default=Path("evaluation"))
     chat_command.set_defaults(run=_chat)
     return parser
-
-
-def _prepare(arguments: argparse.Namespace, settings: Settings) -> None:
-    count = prepare(arguments.source, settings.data_dir / "raw")
-    print(f"Đã chép {count} dòng tin vào {settings.data_dir / 'raw'}.")
 
 
 def _build(arguments: argparse.Namespace, settings: Settings) -> None:

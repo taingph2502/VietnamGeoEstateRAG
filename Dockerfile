@@ -1,4 +1,3 @@
-# Chỉ chứa mã nguồn API. Dữ liệu, .env và khóa không vào image.
 FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /bin/uv

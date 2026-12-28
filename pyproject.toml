@@ -26,7 +26,6 @@ build-backend = "hatchling.build"
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["references"]
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "N", "SIM", "UP"]

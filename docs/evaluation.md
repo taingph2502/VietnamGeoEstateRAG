@@ -20,22 +20,19 @@ uv run python evaluation/compare_refusals.py evaluation/reports/round4_before.js
 
 ## Bộ câu hỏi
 
-| Bộ | Số câu | Dùng để | Quy tắc, commit trước khi đo |
+| Bộ | Số câu | Dùng để | Quy tắc |
 |---|---:|---|---|
-| [Gốc](../evaluation/queries.json) | 195 | Phát triển (134) và kiểm tra (61) | Luật giữ Neo4j ở mục 7.5 của [SPEC](../SPEC.md) |
-| [Mở rộng](../evaluation/extended.json) | 300 | Lần đo đầu trên câu mới; sau đó dùng để sửa lỗi | [extended.md](../evaluation/extended.md), `85779dc` |
-| [Vòng 2](../evaluation/round2.json) | 300 | Điểm chung sau khi sửa | [round2.md](../evaluation/round2.md), `cca832c` |
-| [Vòng 3](../evaluation/round3.json) | 200 | Câu gần hai nơi và câu phủ định, trước và sau khi sửa | [round3.md](../evaluation/round3.md), `5b23a55` |
-| [Vòng 4](../evaluation/round4.json) | 140 | Lời từ chối không chắc nghĩa, trước và sau khi sửa | [round4.md](../evaluation/round4.md), `d24dc0e` |
+| [Gốc](../evaluation/queries.json) | 195 | Phát triển (134) và kiểm tra (61) | [Luật giữ Neo4j](#kết-luận-về-neo4j) |
+| [Mở rộng](../evaluation/extended.json) | 300 | Lần đo đầu trên câu mới; sau đó dùng để sửa lỗi | [extended.md](../evaluation/extended.md) |
+| [Vòng 2](../evaluation/round2.json) | 300 | Điểm chung sau khi sửa | [round2.md](../evaluation/round2.md) |
+| [Vòng 3](../evaluation/round3.json) | 200 | Câu gần hai nơi và câu phủ định, trước và sau khi sửa | [round3.md](../evaluation/round3.md) |
+| [Vòng 4](../evaluation/round4.json) | 140 | Lời từ chối không chắc nghĩa, trước và sau khi sửa | [round4.md](../evaluation/round4.md) |
 
-Bốn bộ sau đều đo đúng một lần cho mỗi bản code, và không sửa tìm kiếm theo kết quả rồi đo lại trên cùng bộ. Script soạn câu (`draft_*.py`, được nhắc trong các file quy tắc) đã xong việc nên không còn trong thư mục; xem lại ở commit `d24dc0e`.
+Trong mỗi nhóm của bộ gốc, cứ ba câu thì câu thứ ba vào tập kiểm tra. Bốn bộ sau có quy tắc chung:
 
-Bộ gốc gồm 150 câu của bản cũ và 45 câu mới (25 quan hệ và địa điểm có tên, 10 phủ định, 10 địa danh không tiền tố). Trong mỗi nhóm, cứ ba câu thì câu thứ ba vào tập kiểm tra. Khi chuyển 150 câu cũ, các điều kiện sau được khai báo lại cho đúng ý câu hỏi:
-
-- "2 phòng ngủ" là đúng 2; "ít nhất 2 phòng ngủ" là từ 2. Bản cũ coi cả hai là từ 2. Số phòng tắm luôn là "từ".
-- `Nhà đất` tách theo chữ trong câu: nhà riêng, nhà phố, nhà mặt tiền, biệt thự.
-- "Gần siêu thị" là siêu thị, không gộp với trung tâm thương mại.
-- "Gần cao tốc" không có trong danh mục tiện ích, nên nhãn dựa vào chữ trong tin.
+- Câu hỏi, nhãn và cách đo được commit trước khi chạy tìm kiếm trên bất kỳ câu nào của bộ.
+- Mỗi bản code đo đúng một lần, không sửa tìm kiếm theo kết quả rồi đo lại trên cùng bộ.
+- Mỗi câu có ít nhất 3 tin đúng theo nhãn.
 
 ## Nhãn
 
@@ -58,9 +55,11 @@ Câu hỏi nhiều địa điểm lấy điểm thấp nhất. Tin không có t�
 - **MRR@10:** nghịch đảo thứ hạng của tin đầu tiên đạt từ 2 điểm.
 - **Phân tích đúng:** mọi điều kiện hệ thống đọc được khớp với khai báo. Khu vực được so bằng tập tin nằm trong đó.
 - **Độ trễ:** một lần gọi tìm kiếm, gồm cả tạo embedding cho câu hỏi, sau một lượt khởi động.
-- Chênh lệch giữa hai chế độ có khoảng tin cậy 95% bằng bootstrap theo cặp câu hỏi.
+- **Khoảng tin cậy 95%:** bootstrap theo cặp câu hỏi cho mức chênh giữa hai chế độ, ở bộ mở rộng, vòng 2 và vòng 3 thì lấy mẫu theo khuôn câu; Wilson cho tỷ lệ.
 
 ## Kết quả
+
+Trong ngoặc là khoảng tin cậy 95%.
 
 ### Bộ gốc
 
@@ -73,9 +72,9 @@ Bộ này chưa chứng minh được `hybrid` tốt hơn `text` hay `vector`: m
 
 ### Bộ mở rộng và bộ vòng 2
 
-Bộ gốc chỉ có 8 câu quan hệ để kiểm tra, và luật hiểu câu hỏi được viết khi đã đọc phần lớn câu. Hai bộ 300 câu, mỗi bộ gồm 200 câu quan hệ và 100 câu khó, đo trên câu mới. Trong ngoặc là khoảng tin cậy 95%.
+Tập kiểm tra gốc chỉ có 8 câu quan hệ, và luật hiểu câu hỏi được viết khi đã đọc phần lớn câu. Hai bộ này đo trên câu mới, mỗi bộ gồm 200 câu quan hệ và 100 câu khó.
 
-| Số chính đã chọn trước | [Mở rộng](../evaluation/reports/extended.md), trước khi sửa lỗi | [Vòng 2](../evaluation/reports/round2.md), sau khi sửa ở `6221040` |
+| | [Mở rộng](../evaluation/reports/extended.md), trước khi sửa lỗi | [Vòng 2](../evaluation/reports/round2.md), sau khi sửa |
 |---|---:|---:|
 | Đồ thị thêm bao nhiêu nDCG@10 trên câu quan hệ | +0,310 (0,226 đến 0,394), từ 0,436 lên 0,746 | +0,543 (0,460 đến 0,620), từ 0,380 lên 0,923 |
 | Câu khó được hiểu đúng mọi điều kiện | 74/100 (65% đến 82%) | 93/100 (86% đến 97%) |
@@ -86,39 +85,35 @@ Bộ gốc chỉ có 8 câu quan hệ để kiểm tra, và luật hiểu câu h
 
 ### Bộ vòng 3: gần hai nơi và phủ định
 
-Commit `16c7556` sửa hai phần:
+Đo hai phần sửa:
 
-- **Gần hai nơi:** trước đây điểm của tin là trung bình điểm của từng nơi, nên tin sát một nơi mà xa nơi kia thắng tin gần vừa phải cả hai. Nay điểm tính theo nơi xa hơn, với ngưỡng chặt nhất trong các nơi được hỏi.
+- **Gần hai nơi:** điểm của tin tính theo nơi xa hơn, thay cho trung bình điểm của từng nơi, vốn để tin sát một nơi mà xa nơi kia thắng tin gần vừa phải cả hai.
 - **Phủ định:** nhận thêm lời từ chối đứng sau ("chung cư thì mình không xem") và một lời từ chối cho nhiều thứ nối bằng "hay", "và", "với".
 
 | | Số câu | [Trước](../evaluation/reports/round3_before.md) | [Sau](../evaluation/reports/round3.md) |
 |---|---:|---:|---:|
-| Gần hai nơi, nDCG@10 (số chính 1) | 100 | 0,770 | 0,915; tăng 0,145 (0,111 đến 0,181) |
-| Có lời từ chối, đúng mọi điều kiện (số chính 2) | 69 | 29, tức 42% (31% đến 54%) | 46, tức 67% (55% đến 77%) |
+| Gần hai nơi, nDCG@10 | 100 | 0,770 | 0,915; tăng 0,145 (0,111 đến 0,181) |
+| Có lời từ chối, đúng mọi điều kiện | 69 | 29, tức 42% (31% đến 54%) | 46, tức 67% (55% đến 77%) |
 | Câu gài, đúng mọi điều kiện (tác dụng phụ) | 31 | 24 | 26 |
 
-- Trong 23 câu từ chối còn sai, 19 câu bị hiểu ngược thành muốn, 2 câu bị bỏ sót lời từ chối. Hai câu kia sai vì "Thủ Đức": nhãn chỉ tính phường, hệ thống tính cả thành phố cũ.
-- Trên các bộ trước, vốn đã dùng để viết luật, code này hiểu đúng 40/40 câu phủ định. Thêm luật khó theo kịp cách nói thật.
+Trong 23 câu từ chối còn sai, 19 câu bị hiểu ngược thành muốn, 2 câu bị bỏ sót lời từ chối. Hai câu kia sai vì "Thủ Đức": nhãn chỉ tính phường, hệ thống tính cả thành phố cũ.
 
 ### Bộ vòng 4: khi không chắc là muốn hay từ chối
 
-Từ commit `ab2b527`, hệ thống tìm các lời phủ định mà chưa luật nào giải thích được ([`doubt.py`](../src/geoestate/search/doubt.py)). Thứ nào đứng gần lời phủ định như vậy thì không được coi là muốn, cũng không bị loại, và người dùng thấy lời báo kèm cách viết lại cho rõ. Các chữ phủ định vô hại được bỏ qua, như "không quá 4 tỷ" hay "không ngập nước". Giá, diện tích và số phòng không bị nghi ngờ.
+Hệ thống tìm các lời phủ định mà chưa luật nào giải thích được ([`doubt.py`](../src/geoestate/search/doubt.py)). Thứ nào đứng gần lời phủ định như vậy thì không được coi là muốn, cũng không bị loại, và người dùng thấy lời báo kèm cách viết lại cho rõ. Các chữ phủ định vô hại được bỏ qua, như "không quá 4 tỷ" hay "không ngập nước". Giá, diện tích và số phòng không bị nghi ngờ.
 
 | | Số câu | [Trước](../evaluation/reports/round4_before.json) | [Sau](../evaluation/reports/round4.json) |
 |---|---:|---:|---:|
-| Từ chối bị hiểu ngược (số chính 1, lợi ích) | 70 | 37, tức 53% (41% đến 64%) | 14, tức 20% (12% đến 31%) |
+| Từ chối bị hiểu ngược (lợi ích) | 70 | 37, tức 53% (41% đến 64%) | 14, tức 20% (12% đến 31%) |
 | Từ chối được loại đúng | 70 | 30 | 30 |
 | Bỏ qua, có báo | 70 | 0 | 23 |
 | Bỏ qua, không báo | 70 | 3 | 3 |
-| Câu gài mất một mong muốn thật (số chính 2, cái giá) | 70 | 3, tức 4% (1% đến 12%) | 5, tức 7% (3% đến 16%) |
+| Câu gài mất một mong muốn thật (cái giá) | 70 | 3, tức 4% (1% đến 12%) | 5, tức 7% (3% đến 16%) |
 
 - Cả 23 câu bớt hiểu ngược đều chuyển thành "bỏ qua, có báo". Hệ thống không hiểu thêm lời từ chối nào, chỉ bớt làm ngược ý.
 - Hai câu gài mất thêm là "giá nào cũng được miễn gần metro" và "loại 1 phòng ngủ gần metro". Cả hai có lời báo.
-- Sau khi đo, chỉ câu chữ của lời báo được sửa; phân loại của cả 140 câu không đổi.
 
 ## Lỗi đã biết
-
-Các ví dụ này vẫn sai với code hiện tại:
 
 | Lỗi | Ví dụ | Hệ thống hiểu thành |
 |---|---|---|
@@ -137,14 +132,14 @@ Hai nhóm đầu không bắt được bằng cách tìm chữ phủ định; mu
 
 ## Kết luận về Neo4j
 
-**Giữ nhánh đồ thị trong tìm kiếm.** Theo luật ở mục 7.5 của SPEC, trên tập kiểm tra:
+**Giữ nhánh đồ thị trong tìm kiếm.** Luật đặt trước khi đo: trên tập kiểm tra gốc, `hybrid_graph` phải hơn `hybrid` ở nhóm câu quan hệ với khoảng tin cậy nằm trên 0, và không nhóm nào khác giảm quá 0,02.
 
 | | Chênh `hybrid_graph` − `hybrid` | Khoảng tin cậy 95% |
 |---|---:|---:|
 | Nhóm quan hệ (8 câu) | +0,326 | 0,123 đến 0,536 |
 | Mỗi nhóm còn lại | 0 | 0 đến 0 |
 
-Khoảng tin cậy nằm hẳn trên 0 nhưng rộng, vì chỉ có 8 câu. Hai bộ 300 câu xác nhận lại, mỗi bộ có 200 câu quan hệ. Claude chấm bổ sung cùng hướng: +0,486 (0,295 đến 0,683) trên 14 câu quan hệ. `hybrid_graph` là chế độ mặc định.
+Khoảng tin cậy rộng vì chỉ có 8 câu, nhưng hai bộ 300 câu và phần Claude chấm bổ sung đều cho kết quả cùng hướng.
 
 **Phép đo này chứng minh giá trị của truy vấn quan hệ, chưa chứng minh giá trị của riêng Neo4j.** Thử thay toàn bộ truy vấn Cypher bằng SQL trên các bảng có sẵn trong PostgreSQL, 17 câu quan hệ của tập phát triển trả về đúng cùng danh sách tin, cùng thứ tự; phần truy vấn quan hệ mất 24 ms so với 34 ms (trung vị). Lý do là các đường đi hiện chỉ dài hai, ba bước. Neo4j được giữ vì luật đã đạt và đồ thị còn dùng để vẽ quan hệ, gợi ý tin liên quan, không phải vì PostgreSQL không làm được.
 
@@ -152,14 +147,13 @@ Khoảng tin cậy nằm hẳn trên 0 nhưng rộng, vì chỉ có 8 câu. Hai 
 
 | Câu hỏi | Đường đi | Xếp theo |
 |---|---|---|
-| Thuộc dự án, trên đường | dự án → tin | thứ hạng chung |
+| Thuộc dự án, trên đường | dự án hoặc đường → tin | thứ hạng chung |
 | Cùng phường với dự án | dự án → tin → phường → tin | thứ hạng chung |
 | Gần dự án | dự án → tin → tiện ích → tin | tỷ lệ tiện ích chung |
 | Gần địa điểm có tên | địa điểm → tin | khoảng cách chim bay |
 
 - Khoảng cách tới địa điểm có tên luôn so bằng đường chim bay, tính từ tọa độ trong PostgreSQL, vì đồ thị chỉ có 5 tiện ích gần nhất mỗi nhóm của từng tin. Cạnh `NEAR` chỉ bổ sung quãng đường đi vào lời giải thích.
 - Bộ lọc được áp trên toàn bộ tin mà nhánh tìm thấy, rồi mới cắt còn 100.
-- Nhãn "gần dự án" và "gần địa điểm" cũng tính từ tọa độ, nên phép đo có lợi cho nhánh này.
 
 ## Claude chấm bổ sung
 
@@ -168,25 +162,25 @@ uv run geoestate judge sheet   # xuất bảng chấm vào data/build/, không v
 uv run geoestate judge report  # tính điểm từ evaluation/judgments.csv
 ```
 
-30 câu (16 ngữ nghĩa, 14 quan hệ), 707 cặp, theo [tiêu chí viết trước](../evaluation/judging.md). Kết quả: [judgments.md](../evaluation/reports/judgments.md). Ở câu ngữ nghĩa, `hybrid` hơn `text` 0,101 (0,018 đến 0,206), khác với nhãn tự động vốn không đo được các ý như "yên tĩnh"; so với `vector` thì chưa kết luận được. Lệnh báo lỗi nếu tìm kiếm trả về tin chưa được chấm. Các số này đo trước khi sửa luật hiểu câu hỏi: với code hiện tại, Q153 trả về vài tin chưa chấm, nên muốn chạy lại phải chấm thêm.
+30 câu (16 ngữ nghĩa, 14 quan hệ), 707 cặp, theo [tiêu chí viết trước](../evaluation/judging.md). [Kết quả](../evaluation/reports/judgments.md):
 
-## Trọng số đã chọn
+- **Câu ngữ nghĩa:** `hybrid` hơn `text` 0,101 (0,018 đến 0,206); so với `vector` thì chưa kết luận được. Nhãn tự động không đo được các ý như "yên tĩnh".
+- **Câu quan hệ:** `hybrid_graph` hơn `hybrid` 0,486 (0,295 đến 0,683).
 
-Chỉ thử trên tập phát triển, chế độ `hybrid`, trước khi có nhánh đồ thị:
+Các số này đo trước khi sửa luật hiểu câu hỏi. Với code hiện tại, `judge report` dừng với lỗi vì Q153 trả về vài tin chưa được chấm; muốn chạy lại phải chấm thêm.
 
-| RRF | Mong muốn | nDCG@10 |
-|---:|---:|---:|
-| 60 | 1 | 0,917 |
-| **60** | **2** | **0,926** |
-| 60 | 3 | 0,927 |
-| 20 | 2 | 0,928 |
+## Trọng số
 
-Trọng số mong muốn nâng từ 1 lên 2. Hằng số RRF giữ ở 60 vì mức chênh 0,002 quá nhỏ để kết luận.
-
-Thêm câu chỉ dẫn của Qwen3 trước câu hỏi nâng nDCG của `hybrid` khoảng 0,002 (đo trước khi có điểm cho dự án và đường), cũng quá nhỏ nên không dùng.
+Hằng số RRF là 60, trọng số mong muốn là 2, chọn trên tập phát triển ở chế độ `hybrid`. Nâng trọng số mong muốn từ 1 lên 2 tăng nDCG@10 từ 0,917 lên 0,926. Các giá trị khác đã thử chỉ hơn tối đa 0,002, quá nhỏ để kết luận.
 
 ## Kịch bản hội thoại
 
-`geoestate chat --check` chạy `evaluation/conversations.json` với LLM thật và ghi [`chat.md`](../evaluation/reports/chat.md). Mỗi lượt kiểm tra hành vi: có tìm tin hay không, có giữ điều kiện của lượt trước, có dẫn mã tin, có nêu ý bắt buộc, và model có bịa mã tin (mã bịa đã bị loại trước khi tới người dùng nhưng vẫn tính là không đạt). Kịch bản không chấm văn phong hay độ đúng của lời tư vấn.
+`uv run geoestate chat --check` chạy [`conversations.json`](../evaluation/conversations.json) với LLM thật và ghi báo cáo vào `evaluation/reports/chat.md`. Mỗi lượt kiểm tra hành vi: có tìm tin hay không, có giữ điều kiện của lượt trước, có dẫn mã tin, có nêu ý bắt buộc, và model có bịa mã tin (mã bịa đã bị loại trước khi tới người dùng nhưng vẫn tính là không đạt). Kịch bản không chấm văn phong hay độ đúng của lời tư vấn.
 
 Test tự động dùng LLM giả với luồng soạn sẵn, nên chỉ chứng minh vòng gọi công cụ và bộ lọc mã tin, không chứng minh model thật cư xử đúng.
+
+## Giới hạn
+
+- Claude viết cả luật hiểu câu hỏi lẫn câu hỏi, và soạn các bộ sau khi biết luật nào đang có. Câu của người mua thật có thể khó hơn.
+- Nhãn khoảng cách tính từ tọa độ, là nguồn mà đồ thị cũng dùng, nên phép đo có lợi cho nhánh đồ thị. Nó cho thấy hệ thống nhận đúng địa điểm và dùng được khoảng cách, không cho thấy người dùng hài lòng.
+- Không có người thật chấm kết quả.

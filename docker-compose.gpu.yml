@@ -1,4 +1,3 @@
-# Tùy chọn: cho Ollama dùng GPU NVIDIA. Đặt thêm EMBEDDING_GPU=true trong .env.
 services:
   ollama:
     deploy:

@@ -50,7 +50,7 @@ def transform(source: Path, reference: Path) -> Prepared:
     inputs = [source / name for name in ("listings.jsonl", "amenities.csv", "routes.csv")]
     for path in inputs:
         if not path.is_file():
-            raise PipelineError(f"Thiếu {path}. Chạy `geoestate data prepare` trước.")
+            raise PipelineError(f"Thiếu {path}.")
     inputs += [reference / "hcmc_wards.json", reference / "hcmc_boundaries.json"]
     digest = hashlib.sha256()
     for path in inputs:

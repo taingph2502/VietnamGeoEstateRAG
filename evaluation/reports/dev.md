@@ -72,8 +72,8 @@ Phân tích đúng hoàn toàn 134/134 câu (1,000). Một câu chỉ được t
   "yên tĩnh", "thoáng mát"; phần đó nằm trong báo cáo Claude chấm bổ sung (`judgments.md`).
 - Nhãn quan hệ tính từ tọa độ, là nguồn mà cạnh `NEAR` của đồ thị cũng dùng, nên có lợi cho đồ thị.
 - Tiện nghi lấy từ chữ trong tin. Tin không nhắc tới chưa chắc là không có.
-- Luật hiểu câu hỏi được viết sau khi đã đọc toàn bộ 150 câu cũ. Độ chính xác phân tích trên các
-  câu cũ vì vậy cao hơn so với câu hỏi hoàn toàn mới, kể cả ở tập kiểm tra.
+- Luật hiểu câu hỏi được viết sau khi đã đọc phần lớn câu của bộ này. Độ chính xác phân tích vì vậy
+  cao hơn so với câu hỏi hoàn toàn mới, kể cả ở tập kiểm tra.
 - Không có người thật kiểm chứng.
 
 ## Mã tin trả về ở chế độ `hybrid_graph`
