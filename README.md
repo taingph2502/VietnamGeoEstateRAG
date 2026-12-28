@@ -158,6 +158,8 @@ uv run geoestate data build --sample
 
 Mở <http://127.0.0.1:53000> và thử "căn hộ 2 phòng ngủ có hồ bơi gần trường học". Lần đầu phải tải image và model embedding (khoảng 640 MB).
 
+Mặc định embedding chạy bằng CPU. Máy có GPU NVIDIA thì đặt `EMBEDDING_GPU=true` trong `.env` và chạy `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build --wait`.
+
 ### 5.2 Sử dụng
 
 #### 5.2.1 Trên web

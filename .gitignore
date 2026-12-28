@@ -12,7 +12,5 @@ __pycache__/
 .ruff_cache/
 /dist/
 
-tests/
-
 .claude/settings.local.json
 .DS_Store
